@@ -73,8 +73,8 @@ function s03() {
     tex($("#eq2-sub"), `\\htmlClass{sym-s}{s}(C_0)=\\tfrac{1}{5}(${d.map((x) => `1\\cdot${x}`).join("+")})=${s.toFixed(1)}`);
     const pass = s >= tau;
     tex($("#eq3-sub"), pass
-      ? `${s.toFixed(1)}\\ge ${tau.toFixed(1)}\\;\\Rightarrow\\; C^{*}=C_0\\quad(\\text{${L("4 calls, paper's count", "論文算法 4 次呼叫")}})`
-      : `${s.toFixed(1)}<${tau.toFixed(1)}\\;\\Rightarrow\\; C^{*}=\\mathcal{M}_{\\mathrm{VLM}}(I,\\mathcal{R}(C_0))\\quad(\\text{${L("5 calls, paper's count", "論文算法 5 次呼叫")}})`);
+      ? `${s.toFixed(1)}\\ge ${tau.toFixed(1)}\\;\\Rightarrow\\; C^{*}=C_0\\quad(\\text{${L("paper: 4 calls", "論文算法 4 次呼叫")}})`
+      : `${s.toFixed(1)}<${tau.toFixed(1)}\\;\\Rightarrow\\; C^{*}=\\mathcal{M}_{\\mathrm{VLM}}(I,\\mathcal{R}(C_0))\\quad(\\text{${L("paper: 5 calls", "論文算法 5 次呼叫")}})`);
   });
 }
 

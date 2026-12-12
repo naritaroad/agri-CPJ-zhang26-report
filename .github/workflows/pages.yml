@@ -32,7 +32,7 @@ jobs:
           done
           if [ -e site/media/private ]; then echo "::error::site/media/private must not be published"; bad=1; fi
           if grep -q 'data-edition="private"\|<!--PRIVATE-->' site/index.html; then echo "::error::private build of index.html"; bad=1; fi
-          [ "$bad" -eq 0 ]
+          [ "$bad" -eq 0 ] || exit 1
           test -f site/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

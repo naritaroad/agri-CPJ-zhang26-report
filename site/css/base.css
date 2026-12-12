@@ -329,3 +329,13 @@ html[data-lang="both"] svg .zh { display: none; }
   nav.index a { padding: 10px 8px; }
   .icon-btn, .btn { min-height: 44px; }
 }
+
+@media (max-width: 999px) {
+  .bar { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; }
+  .ctl { grid-template-columns: minmax(0, 1fr) 4em; }
+  .ctl input { grid-column: 1 / -1; grid-row: 2; }
+  p.kind, .kind { overflow-wrap: anywhere; }
+}
+
+.bars p.kind { white-space: normal; }
+.bar > span:first-child { min-width: 0; overflow-wrap: anywhere; }

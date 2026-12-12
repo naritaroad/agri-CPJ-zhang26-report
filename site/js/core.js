@@ -70,10 +70,23 @@ const KATEX_OPTS = {
 export function tex(el, src, inline = false) {
   // eslint-disable-next-line no-undef
   katex.render(src, el, { ...KATEX_OPTS, displayMode: !inline });
+  if (typeof makeSymbolsFocusable === "function" && Object.keys(gloss).length) makeSymbolsFocusable(el);
 }
 
 function renderMath() {
   for (const el of $$("[data-tex]")) tex(el, el.dataset.tex, el.hasAttribute("data-inline"));
+}
+
+/* ---------- zoom helpers ----------
+   With root CSS zoom, browsers that implement standardised zoom (Chrome/Edge 128+) report
+   getBoundingClientRect in zoomed (visual) px; older engines report unzoomed px. Positions written to
+   style.left/top are always in unzoomed CSS px. */
+export function zoomInfo() {
+  const z = parseFloat(document.documentElement.style.zoom) || 1;
+  const rootW = document.documentElement.getBoundingClientRect().width;
+  const vis = document.documentElement.clientWidth;
+  const rectsZoomed = Math.abs(rootW - vis) <= Math.abs(rootW - vis / z);
+  return { z, toCss: rectsZoomed ? 1 / z : 1, toVisual: rectsZoomed ? 1 : z };
 }
 
 /* ---------- popovers ---------- */
@@ -103,11 +116,14 @@ function openPop(key, anchor) {
     <p class="pop-src">${g.tag ? `<span class="tag" data-tag="${g.tag}">${g.tag}</span>` : ""} ${g.where || ""}</p>
     <button type="button" class="pop-close" aria-label="Close">×</button>`;
   document.body.append(pop);
-  const r = anchor.getBoundingClientRect();
-  const w = pop.offsetWidth, h = pop.offsetHeight;
-  let x = Math.min(window.innerWidth - w - 12, Math.max(12, r.left));
+  const { z, toCss } = zoomInfo();
+  const b = anchor.getBoundingClientRect();
+  const r = { left: b.left * toCss, top: b.top * toCss, bottom: b.bottom * toCss };
+  const w = pop.getBoundingClientRect().width * toCss, h = pop.getBoundingClientRect().height * toCss;
+  const vw = document.documentElement.clientWidth / z, vh = window.innerHeight / z;
+  let x = Math.min(vw - w - 12, Math.max(12, r.left));
   let y = r.bottom + 8;
-  if (y + h > window.innerHeight - 12) y = Math.max(12, r.top - h - 8);
+  if (y + h > vh - 12) y = Math.max(12, r.top - h - 8);
   pop.style.left = `${x}px`;
   pop.style.top = `${y}px`;
   pop.querySelector(".pop-close").addEventListener("click", closePop);
@@ -128,8 +144,8 @@ function symKey(el) {
   return null;
 }
 
-function makeSymbolsFocusable() {
-  for (const el of $$(".katex-html [class*='sym-']")) {
+function makeSymbolsFocusable(root = document) {
+  for (const el of $$(".katex-html [class*='sym-']", root)) {
     if (!symKey(el)) continue;
     el.tabIndex = 0;
     el.setAttribute("role", "button");
@@ -213,9 +229,10 @@ function bindNav() {
   }, { threshold: 0.55 });
   for (const s of screens) io.observe(s);
   const current = () => {
+    const { toVisual } = zoomInfo();
     const mid = window.innerHeight / 2;
     let best = 0;
-    screens.forEach((s, i) => { if (s.getBoundingClientRect().top <= mid) best = i; });
+    screens.forEach((s, i) => { if (s.getBoundingClientRect().top * toVisual <= mid) best = i; });
     return best;
   };
   const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
@@ -228,17 +245,21 @@ function bindNav() {
     e.preventDefault();
     closePop();
     const i0 = current();
-    const r = screens[i0].getBoundingClientRect();
-    const bar = document.querySelector(".topbar").getBoundingClientRect().bottom;
-    // a screen taller than the window: scroll inside it first, then move on
-    if (d > 0 && r.bottom > window.innerHeight + 4) {
-      window.scrollBy({ top: Math.min(r.bottom - window.innerHeight, (window.innerHeight - bar) * 0.85), behavior: smooth() });
+    const { toVisual } = zoomInfo();
+    const rr = screens[i0].getBoundingClientRect();
+    const top = rr.top * toVisual, bottom = rr.bottom * toVisual;
+    const bar = document.querySelector(".topbar").getBoundingClientRect().bottom * toVisual;
+    const H = window.innerHeight;
+    // a screen taller than the window: scroll inside it first, then move on (amounts in visual px)
+    if (d > 0 && bottom > H + 4) {
+      window.scrollBy({ top: Math.min(bottom - H, (H - bar) * 0.85) / toVisual, behavior: smooth() });
       return;
     }
-    if (d < 0 && r.top < bar - 4) {
-      window.scrollBy({ top: Math.max(r.top - bar, -(window.innerHeight - bar) * 0.85), behavior: smooth() });
+    if (d < 0 && top < bar - 4) {
+      window.scrollBy({ top: Math.max(top - bar, -(H - bar) * 0.85) / toVisual, behavior: smooth() });
       return;
     }
+    if (d > 0 && i0 === screens.length - 1) return;
     const i = Math.max(0, Math.min(screens.length - 1, i0 + d));
     screens[i].scrollIntoView({ behavior: smooth() });
   });
@@ -263,7 +284,7 @@ function bindLinks() {
 function fitStage() {
   const root = document.documentElement;
   root.style.zoom = "";
-  const w = window.innerWidth, h = window.innerHeight;
+  const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
   const stage = w >= 1000 && h >= 560;
   root.classList.toggle("stage", stage);
   if (stage) root.style.zoom = String(Math.min(w / 1920, h / 1080));
