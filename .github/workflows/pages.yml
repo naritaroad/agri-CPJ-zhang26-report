@@ -26,11 +26,11 @@ jobs:
       - name: Refuse private material
         run: |
           shopt -s globstar nullglob
-          bad=(site/script*.html site/qa.html site/data/cues.json site/**/*.pdf)
-          if [ ${#bad[@]} -gt 0 ]; then
-            for f in "${bad[@]}"; do echo "::error::$f must not be published"; done
-            exit 1
-          fi
+          bad=0
+          for f in site/script*.html site/qa.html site/data/cues.json site/**/*.pdf; do
+            if [ -e "$f" ]; then echo "::error::$f must not be published"; bad=1; fi
+          done
+          [ "$bad" -eq 0 ]
           test -f site/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
