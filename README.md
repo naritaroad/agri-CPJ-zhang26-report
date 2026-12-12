@@ -46,11 +46,11 @@ Then open <http://localhost:8000>. Opening `site/index.html` directly from disk 
 
 The report is written in a private group repository and built with a small Python script into `site/`. Only that built folder is copied here, after static checks pass: no speaker notes, no Q&A page, no PDFs, no external requests, every number traceable to the ledger, paired English and Chinese text.
 
-[.github/workflows/pages.yml](.github/workflows/pages.yml) deploys `site/` to GitHub Pages and refuses to publish speaker notes, the Q&A page or any PDF.
+[.github/workflows/pages.yml](.github/workflows/pages.yml) deploys `site/` to GitHub Pages and refuses to publish speaker notes, the Q&A page, any PDF, private media or the private build of the page.
 
 ## Credits and licences
 
-- Code: MIT ([LICENSE](LICENSE)). Report content: CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
+- Code: MIT ([LICENSE](LICENSE)). Report content: CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)), except the photos, the paper excerpt, fonts, KaTeX and quoted code, which keep their own licences ([site/media/leaves/CREDITS.md](site/media/leaves/CREDITS.md)).
 - Photos: wheat stem rust by Yue Jin, USDA ARS (public domain); wheat leaf rust by Rasbak (CC BY-SA 3.0; our cropped and annotated version is also CC BY-SA 3.0). Both via Wikimedia Commons.
 - The excerpt of the paper's Fig. 1 is © 2026 Elsevier B.V., shown for comment and review.
 - Fonts: Noto Sans TC and IBM Plex Mono (SIL OFL 1.1), subset; licences in `site/fonts/`. Equations: KaTeX 0.19.1 (MIT), in `site/vendor/katex/`.

@@ -128,6 +128,15 @@ function symKey(el) {
   return null;
 }
 
+function makeSymbolsFocusable() {
+  for (const el of $$(".katex-html [class*='sym-']")) {
+    if (!symKey(el)) continue;
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", (gloss[symKey(el)] || {}).title_en || symKey(el));
+  }
+}
+
 function bindPops() {
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-term]");
@@ -140,6 +149,8 @@ function bindPops() {
     if (e.key === "Escape") closePop();
     if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-term]")) {
       e.preventDefault(); openPop(e.target.dataset.term, e.target);
+    } else if ((e.key === "Enter" || e.key === " ") && e.target.matches("[class*='sym-']") && symKey(e.target)) {
+      e.preventDefault(); openPop(symKey(e.target), e.target);
     }
   });
   for (const t of $$("[data-term]")) {
@@ -207,6 +218,7 @@ function bindNav() {
     screens.forEach((s, i) => { if (s.getBoundingClientRect().top <= mid) best = i; });
     return best;
   };
+  const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea, select, [contenteditable]")) return;
     let d = 0;
@@ -214,8 +226,21 @@ function bindNav() {
     if (e.key === "ArrowLeft" || e.key === "PageUp") d = -1;
     if (!d) return;
     e.preventDefault();
-    const i = Math.max(0, Math.min(screens.length - 1, current() + d));
-    screens[i].scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    closePop();
+    const i0 = current();
+    const r = screens[i0].getBoundingClientRect();
+    const bar = document.querySelector(".topbar").getBoundingClientRect().bottom;
+    // a screen taller than the window: scroll inside it first, then move on
+    if (d > 0 && r.bottom > window.innerHeight + 4) {
+      window.scrollBy({ top: Math.min(r.bottom - window.innerHeight, (window.innerHeight - bar) * 0.85), behavior: smooth() });
+      return;
+    }
+    if (d < 0 && r.top < bar - 4) {
+      window.scrollBy({ top: Math.max(r.top - bar, -(window.innerHeight - bar) * 0.85), behavior: smooth() });
+      return;
+    }
+    const i = Math.max(0, Math.min(screens.length - 1, i0 + d));
+    screens[i].scrollIntoView({ behavior: smooth() });
   });
 }
 
@@ -233,9 +258,22 @@ function bindLinks() {
   }
 }
 
+/* ---------- stage: lay out at 1920x1080 on desktop, scale to the window ---------- */
+
+function fitStage() {
+  const root = document.documentElement;
+  root.style.zoom = "";
+  const w = window.innerWidth, h = window.innerHeight;
+  const stage = w >= 1000 && h >= 560;
+  root.classList.toggle("stage", stage);
+  if (stage) root.style.zoom = String(Math.min(w / 1920, h / 1080));
+}
+
 /* ---------- boot ---------- */
 
 export async function boot(initScreens) {
+  fitStage();
+  window.addEventListener("resize", fitStage);
   bindSettings();
   const [g, f] = await Promise.all([
     fetch("data/gloss.json").then((r) => r.json()).catch(() => ({})),
@@ -243,6 +281,7 @@ export async function boot(initScreens) {
   ]);
   gloss = g; facts = f;
   renderMath();
+  makeSymbolsFocusable();
   bindInputs();
   bindPops();
   bindNav();

@@ -46,11 +46,11 @@ py -3 -m http.server 8000 -d agri-CPJ-zhang26-report/site
 
 報告在小組的私有 repo 撰寫，用一支 Python 腳本建置到 `site/`。靜態檢查全過才把這個資料夾複製過來：不能有講稿、提問頁、PDF，不能載入外部資源，每個數字都要能追到帳本，中英文要成對。
 
-[.github/workflows/pages.yml](.github/workflows/pages.yml) 把 `site/` 部署到 GitHub Pages，若有講稿、提問頁或 PDF 就拒絕部署。
+[.github/workflows/pages.yml](.github/workflows/pages.yml) 把 `site/` 部署到 GitHub Pages，若有講稿、提問頁、PDF、私有影像或私有版頁面就拒絕部署。
 
 ## 來源與授權
 
-- 程式碼：MIT（[LICENSE](LICENSE)）。報告內容：CC BY 4.0（[LICENSE-CONTENT](LICENSE-CONTENT)）。
+- 程式碼：MIT（[LICENSE](LICENSE)）。報告內容：CC BY 4.0（[LICENSE-CONTENT](LICENSE-CONTENT)），照片、論文節錄、字型、KaTeX 與引用的程式碼除外，各依其授權（[site/media/leaves/CREDITS.md](site/media/leaves/CREDITS.md)）。
 - 照片：小麥莖鏽病，Yue Jin，USDA ARS（公有領域）；小麥葉鏽，Rasbak（CC BY-SA 3.0；我們裁切並標註後的版本同樣是 CC BY-SA 3.0）。都取自 Wikimedia Commons。
 - 論文圖 1 的節錄 © 2026 Elsevier B.V.，用於評論。
 - 字型：Noto Sans TC、IBM Plex Mono（SIL OFL 1.1），已子集化，授權在 `site/fonts/`。公式：KaTeX 0.19.1（MIT），在 `site/vendor/katex/`。

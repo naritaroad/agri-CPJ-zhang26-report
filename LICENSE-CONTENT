@@ -8,16 +8,18 @@ Attribution 4.0 International licence (CC BY 4.0), reproduced in full below.
 Source: https://creativecommons.org/licenses/by/4.0/legalcode.txt
 
 "Report content" means: the report text in site/; the figures and diagrams we
-drew ourselves; the data produced for this report in site/data/; and the
-images in docs/assets/.
+drew ourselves; and the data produced for this report in site/data/.
 
 Suggested attribution:
-  The agri-CPJ-zhang26-report authors, "Agri-CPJ: a group paper report" (2026),
+  The agri-CPJ-zhang26-report authors, "Agri-CPJ: a paper report" (2026),
   https://github.com/naritaroad/agri-CPJ-zhang26-report, CC BY 4.0.
 
 Not covered by this licence:
   - Source code (HTML, CSS, JavaScript and workflow files): MIT, see LICENSE.
-  - Third-party files, if any, keep their own licences, listed next to them.
+  - Photos in site/media/leaves/: their own licences, listed in
+    site/media/leaves/CREDITS.md (one is CC BY-SA 3.0, one is public domain).
+  - Quoted code from CPJ-Agricultural-Diagnosis: MIT, notice in site/vendor/cpj/LICENSE.
+  - Fonts (SIL OFL 1.1) and KaTeX (MIT): licence files next to them.
   - Excerpts of the paper's figures and tables: copyright of the original
     publisher. They are shown for comment and review with a citation to
     Zhang et al., Computers and Electronics in Agriculture 254 (2026) 112404,

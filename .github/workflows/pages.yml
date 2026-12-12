@@ -30,6 +30,8 @@ jobs:
           for f in site/script*.html site/qa.html site/data/cues.json site/**/*.pdf; do
             if [ -e "$f" ]; then echo "::error::$f must not be published"; bad=1; fi
           done
+          if [ -e site/media/private ]; then echo "::error::site/media/private must not be published"; bad=1; fi
+          if grep -q 'data-edition="private"\|<!--PRIVATE-->' site/index.html; then echo "::error::private build of index.html"; bad=1; fi
           [ "$bad" -eq 0 ]
           test -f site/index.html
       - uses: actions/configure-pages@v6

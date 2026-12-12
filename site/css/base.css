@@ -102,7 +102,7 @@ table.sym td.v { font-family: var(--font-mono); white-space: nowrap; }
 .undef { font-size: var(--fs-tiny); color: var(--c-flag); }
 
 /* equations */
-.eq { margin: var(--s2) 0; }
+.eq { margin: 6px 0; }
 .eq .katex-display > .katex { text-align: left; }
 .eq .katex-display { margin: 0; text-align: left; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
 .eq .katex { font-size: var(--fs-math); }
@@ -291,10 +291,6 @@ details.raw[open] { position: relative; z-index: 5; }
 .t5-diff { margin: 2px 0 0; font-size: var(--fs-small); }
 .eq-sub .f .katex-display { margin: 0; }
 
-/* short viewports (1280x720 projectors): shrink type about 12% */
-@media (max-height: 800px) and (min-width: 901px) {
-  :root { --fs-claim: 30px; --fs-body: 19px; --fs-math: 23px; --fs-small: 18px; --fs-tiny: 16px; }
-}
 .note { font-size: var(--fs-tiny); color: var(--ink-2); margin: var(--s1) 0; line-height: 1.5; }
 div.note { color: var(--ink); border-left: var(--line-strong) solid var(--ink); padding-left: var(--s3); margin-bottom: var(--s3); font-size: var(--fs-small); }
 .src-line .k { font-size: calc(var(--fs-tiny) * .85); color: var(--ink); border: var(--line) solid var(--ink); padding: 0 4px; white-space: nowrap; }
@@ -317,3 +313,19 @@ details.more > summary { cursor: pointer; font-weight: 600; }
 details.more[open] { padding: var(--s2) var(--s3); border: var(--line) solid var(--ink); background: var(--panel); }
 html[data-lang="en"] svg .zh, html[data-lang="zh"] svg .en { display: none; }
 html[data-lang="both"] svg .zh { display: none; }
+
+/* ---------- stage mode: desktop lays out at 1920x1080 and is scaled with zoom (set in core.js) ---------- */
+:root.stage { --fs-claim: 40px; --fs-body: 26px; --fs-math: 31px; --fs-small: 22px; --fs-tiny: 20px; }
+:root.stage[data-projector="on"] { --fs-claim: 40px; --fs-body: 26px; --fs-math: 31px; --fs-small: 22px; --fs-tiny: 20px; }
+:root.stage section.screen { min-height: 1028px; }
+:root.stage .cover { min-height: calc(1028px - 3.5em); }
+:root.stage .fit { max-width: calc(360px * var(--ar, 1.5)); }
+.eq .katex-display { overflow-x: auto; }
+.skip { position: absolute; left: -9999px; top: 0; z-index: 60; background: var(--ink); color: var(--bg); padding: 8px 12px; }
+.skip:focus { left: 8px; }
+@media (max-width: 900px) {
+  input[type="range"] { height: 44px; }
+  details > summary { min-height: 44px; display: flex; align-items: center; }
+  nav.index a { padding: 10px 8px; }
+  .icon-btn, .btn { min-height: 44px; }
+}
