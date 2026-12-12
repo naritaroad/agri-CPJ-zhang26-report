@@ -229,17 +229,19 @@ function s08() {
       tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
     }
     const p = Object.fromEntries(COLS.map((c) => [c, fact(`${st.sel}:${c}`)]));
-    const spe = st.swap ? p.man : p.spe, man = st.swap ? p.spe : p.man;
+    const flagged = ["F276", "F278", "F282"].includes(st.sel);
+    const doSwap = st.swap && flagged;
+    const spe = doSwap ? p.man : p.spe, man = doSwap ? p.spe : p.man;
     const avg = (139 * p.dis + 144 * p.ins + 145 * spe + 161 * man + 178 * p.sym) / 767;
     const printed = fact(`${st.sel}:avg`);
     const sub = $("#t5-sub");
     sub.innerHTML = '<div class="f"></div><p class="mono t5-diff"></p>';
     tex(sub.querySelector(".f"),
       `\\frac{139(${p.dis})+144(${p.ins})+145(${spe})+161(${man})+178(${p.sym})}{767}=${avg.toFixed(2)}`);
-    const diff = avg - printed;
+    const diff = Math.abs(avg - printed) < 0.005 ? 0 : avg - printed;
     sub.querySelector(".t5-diff").textContent =
       `${L("printed", "表上")} ${printed.toFixed(2)}  →  ${L("difference", "差")} ${diff >= 0 ? "+" : "−"}${Math.abs(diff).toFixed(2)}` +
-      (st.swap ? `  (${L("Species and Mgmt swapped", "物種與管理已對調")})` : "");
+      (doSwap ? `  (${L("Species and Mgmt swapped", "物種與管理已對調")})` : st.swap ? `  (${L("clean row: no swap needed", "這一列本來就整除，不需對調")})` : "");
   };
   const tog = (id, key) => {
     const b = $(id);
