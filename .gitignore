@@ -1,0 +1,15 @@
+# secrets never belong here
+.env
+.env.*
+
+# presenter-only material and paper full text live in the private repo
+site/script*.html
+site/qa.html
+site/data/cues.json
+*.pdf
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
