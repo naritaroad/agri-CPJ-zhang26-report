@@ -6,6 +6,14 @@ All notable changes to this repository are documented here. The format follows [
 
 ### Added
 
+- The full report: ten content screens plus cover and references (`site/index.html`), live equations, clickable symbol definitions, English and Traditional Chinese, light and dark themes, projector mode.
+- Leaf photos from Wikimedia Commons (`site/media/leaves/`), subset fonts (`site/fonts/`), KaTeX 0.19.1 (`site/vendor/katex/`).
+- README rewritten for the finished report.
+
+### Removed
+
+- The work-in-progress landing page.
+
 - Work-in-progress landing page `site/index.html` with the paper citation and links.
 - GitHub Pages workflow that deploys `site/` and refuses speaker notes, the Q&A page and PDFs.
 - English and Traditional Chinese README.

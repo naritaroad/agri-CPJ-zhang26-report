@@ -1,0 +1,79 @@
+/* The only place colours, type sizes and spacing are defined. See docs/design.md. */
+
+:root {
+  color-scheme: light;
+  --bg: #E8E8E5;
+  --panel: #F4F4F2;
+  --ink: #151715;
+  --ink-2: #3E423D;
+  --rule: #9A9C97;
+  --rule-strong: #151715;
+  --mat: #908C87;          /* photo mat: median corner colour of the CDDM test photos */
+
+  --c-cap: #2D6A2F;        /* step 1: caption */
+  --c-a1: #8C4A14;         /* answer 1: disease view */
+  --c-a2: #2F5B8F;         /* answer 2: crop view */
+  --c-judge: #6B3E8E;      /* step 3: judge */
+  --c-flag: #7A5A00;       /* paper problems */
+  --focus: #2F5B8F;
+
+  --font-sans: "Noto Sans TC", "Segoe UI", "Helvetica Neue", Arial, "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Noto Sans TC", ui-monospace, Consolas, monospace;
+
+  /* type: 1080p targets, shrink to the 720p floor */
+  --fs-claim: clamp(30px, 2.1vw, 40px);
+  --fs-body: clamp(20px, 1.36vw, 26px);
+  --fs-math: clamp(24px, 1.6vw, 31px);
+  --fs-small: clamp(18px, 1.15vw, 22px);
+  --fs-tiny: clamp(18px, 1.04vw, 20px);
+  --lh-zh: 1.7;
+
+  --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 40px; --s6: 64px;
+  --line: 1px;
+  --line-strong: 2px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1A1B1A;
+  --panel: #222422;
+  --ink: #E9EAE6;
+  --ink-2: #B9BCB5;
+  --rule: #5E615C;
+  --rule-strong: #E9EAE6;
+  --mat: #5A5753;
+  --c-cap: #8CC98A;
+  --c-a1: #E7A36B;
+  --c-a2: #8DB6E8;
+  --c-judge: #C9A3E6;
+  --c-flag: #E2BE5A;
+  --focus: #8DB6E8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1A1B1A;
+    --panel: #222422;
+    --ink: #E9EAE6;
+    --ink-2: #B9BCB5;
+    --rule: #5E615C;
+    --rule-strong: #E9EAE6;
+    --mat: #5A5753;
+    --c-cap: #8CC98A;
+    --c-a1: #E7A36B;
+    --c-a2: #8DB6E8;
+    --c-judge: #C9A3E6;
+    --c-flag: #E2BE5A;
+    --focus: #8DB6E8;
+  }
+}
+
+:root[data-projector="on"] {
+  --fs-claim: clamp(35px, 2.53vw, 48px);
+  --fs-body: clamp(22px, 1.5vw, 29px);
+  --fs-math: clamp(29px, 1.95vw, 37px);
+  --fs-small: clamp(20px, 1.27vw, 24px);
+  --line: 2px;
+  --line-strong: 3px;
+}

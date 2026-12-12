@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-eqmode="symbol" data-projector="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agri-CPJ — a paper report</title>
+<meta name="description" content="Course report on Zhang et al. (2026), Agri-CPJ: training-free crop disease diagnosis with Caption, Prompt and an LLM judge.">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="preload" href="fonts/NotoSansTC.woff2" as="font" type="font/woff2" crossorigin>
+<script defer src="vendor/katex/katex.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body data-edition="public">
+<header class="topbar">
+  <span class="brand">Agri-CPJ<small><span class="en">paper report</span><span class="zh">論文報告</span></small></span>
+  <nav class="index" aria-label="Screens">
+<a href="#s00" title="Cover">00</a>
+<a href="#s01" title="Input and score">01</a>
+<a href="#s02" title="Three steps">02</a>
+<a href="#s03" title="Step 1: caption">03</a>
+<a href="#s04" title="Step 2: two answers">04</a>
+<a href="#s05" title="Step 3: judge">05</a>
+<a href="#s06" title="Setup and cost">06</a>
+<a href="#s07" title="CDDMBench results">07</a>
+<a href="#s08" title="AgMMU Table 5">08</a>
+<a href="#s09" title="Judge validation">09</a>
+<a href="#s10" title="What holds">10</a>
+<a href="#refs" title="References, credits, AI use">Ref</a>
+  </nav>
+  <button type="button" class="icon-btn" id="settings-toggle" aria-expanded="false" aria-controls="settings"><span class="en">Settings</span><span class="zh">設定</span></button>
+</header>
+<div id="settings" hidden>
+  <fieldset><legend><span class="en">Language</span><span class="zh">語言</span></legend>
+    <div class="seg"><button type="button" data-setting="lang" data-value="en">English</button><button type="button" data-setting="lang" data-value="zh">中文</button><button type="button" data-setting="lang" data-value="both">EN + 中文</button></div></fieldset>
+  <fieldset><legend><span class="en">Theme</span><span class="zh">主題</span></legend>
+    <div class="seg"><button type="button" data-setting="theme" data-value="system"><span class="en">System</span><span class="zh">跟系統</span></button><button type="button" data-setting="theme" data-value="light"><span class="en">Light</span><span class="zh">淺色</span></button><button type="button" data-setting="theme" data-value="dark"><span class="en">Dark</span><span class="zh">深色</span></button></div></fieldset>
+  <fieldset><legend><span class="en">Equations show</span><span class="zh">公式顯示</span></legend>
+    <div class="seg"><button type="button" data-setting="eqmode" data-value="symbol"><span class="en">Symbols + values</span><span class="zh">符號＋代入</span></button><button type="button" data-setting="eqmode" data-value="value"><span class="en">Values only</span><span class="zh">只看代入</span></button></div></fieldset>
+  <fieldset><legend><span class="en">Projector</span><span class="zh">投影模式</span></legend>
+    <div class="seg"><button type="button" data-setting="projector" data-value="off"><span class="en">Off</span><span class="zh">關</span></button><button type="button" data-setting="projector" data-value="on"><span class="en">On: larger type, thicker lines</span><span class="zh">開：字放大、線加粗</span></button></div></fieldset>
+  <p class="demo-note"><span class="en">Keys: ← → move one screen. Click any underlined term or coloured symbol for its definition.</span><span class="zh">鍵盤：← → 換一屏。點虛線底的名詞或彩色符號看定義。</span></p>
+</div>
+<main id="top">
+<section class="screen" id="s00" data-nav="Cover">
+  <div class="cover">
+    <div class="cover-text">
+      <div>
+        <span class="kicker"><span class="en">Paper report · LLM Techniques and Applications · 2026</span><span class="zh">論文報告｜大語言模型技術與應用｜2026</span></span>
+        <h1><span class="en">Agri-CPJ: describe the leaf, write two answers, let a judge pick one</span><span class="zh">Agri-CPJ：先描述葉片、寫兩個答案，再讓評審挑一個</span></h1>
+        <p class="sub"><span class="en">Zhang, W., Zhang, Q., Xu, M., You, M., Shen, H., He, Z., Jin, K., Wong, D. F., &amp; Fang, T. (2026). Agri-CPJ: A training-free explainable framework for agricultural pest diagnosis using Caption-Prompt-Judge and LLM-as-a-Judge. <i>Computers and Electronics in Agriculture, 254</i>, 112404.</span><span class="zh">Zhang 等九人（2026），<i>Computers and Electronics in Agriculture</i> 第 254 卷，文章 112404。題名：Agri-CPJ：以 Caption-Prompt-Judge 與 LLM-as-a-Judge 做免訓練、可解釋的農作物病蟲害診斷。</span></p>
+        <p class="sub mono">doi.org/10.1016/j.compag.2026.112404</p>
+      </div>
+      <div class="cover-meta">
+        <div>
+          <p class="sub"><span class="en">Group report. Numbers from the paper are copied from the journal version (17 pages) with their page; recomputed and demo values are labelled as such.</span><span class="zh">小組報告。論文的數字都從期刊版（17 頁）抄來並標出頁碼；重算的值和示範值另有標示。</span></p>
+          <p class="sub mono">https://naritaroad.github.io/agri-CPJ-zhang26-report/</p>
+        </div>
+        <div><svg class="qr" viewBox="-2 -2 37 37" role="img" aria-label="QR code: https://naritaroad.github.io/agri-CPJ-zhang26-report/" shape-rendering="crispEdges"><path d="M0 0h7v1h-7zM8 0h1v1h-1zM10 0h2v1h-2zM16 0h2v1h-2zM19 0h3v1h-3zM23 0h1v1h-1zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h2v1h-2zM14 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM21 1h3v1h-3zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h1v1h-1zM13 2h3v1h-3zM18 2h2v1h-2zM22 2h1v1h-1zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h3v1h-3zM18 3h2v1h-2zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM16 4h2v1h-2zM19 4h2v1h-2zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h2v1h-2zM13 5h1v1h-1zM15 5h2v1h-2zM18 5h2v1h-2zM22 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM8 7h1v1h-1zM11 7h1v1h-1zM15 7h3v1h-3zM22 7h1v1h-1zM0 8h1v1h-1zM2 8h2v1h-2zM5 8h3v1h-3zM9 8h1v1h-1zM14 8h6v1h-6zM21 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM29 8h1v1h-1zM31 8h2v1h-2zM0 9h1v1h-1zM3 9h2v1h-2zM7 9h2v1h-2zM10 9h1v1h-1zM12 9h2v1h-2zM17 9h4v1h-4zM22 9h2v1h-2zM26 9h2v1h-2zM29 9h2v1h-2zM32 9h1v1h-1zM0 10h1v1h-1zM4 10h5v1h-5zM11 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM22 10h3v1h-3zM27 10h3v1h-3zM32 10h1v1h-1zM0 11h2v1h-2zM3 11h1v1h-1zM8 11h3v1h-3zM12 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM20 11h1v1h-1zM25 11h3v1h-3zM29 11h1v1h-1zM1 12h2v1h-2zM4 12h3v1h-3zM10 12h1v1h-1zM12 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM20 12h1v1h-1zM22 12h2v1h-2zM25 12h1v1h-1zM28 12h2v1h-2zM32 12h1v1h-1zM1 13h1v1h-1zM4 13h2v1h-2zM8 13h1v1h-1zM10 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM19 13h1v1h-1zM22 13h1v1h-1zM27 13h1v1h-1zM30 13h2v1h-2zM1 14h1v1h-1zM3 14h4v1h-4zM8 14h1v1h-1zM10 14h1v1h-1zM19 14h1v1h-1zM21 14h2v1h-2zM24 14h1v1h-1zM26 14h4v1h-4zM1 15h2v1h-2zM4 15h1v1h-1zM9 15h1v1h-1zM11 15h2v1h-2zM14 15h2v1h-2zM18 15h2v1h-2zM21 15h1v1h-1zM23 15h1v1h-1zM25 15h2v1h-2zM28 15h3v1h-3zM0 16h2v1h-2zM4 16h1v1h-1zM6 16h1v1h-1zM9 16h2v1h-2zM13 16h1v1h-1zM18 16h1v1h-1zM20 16h4v1h-4zM25 16h2v1h-2zM28 16h2v1h-2zM0 17h1v1h-1zM3 17h1v1h-1zM7 17h2v1h-2zM10 17h3v1h-3zM14 17h2v1h-2zM18 17h1v1h-1zM20 17h1v1h-1zM22 17h5v1h-5zM28 17h2v1h-2zM31 17h2v1h-2zM0 18h1v1h-1zM5 18h5v1h-5zM11 18h2v1h-2zM15 18h2v1h-2zM18 18h1v1h-1zM24 18h1v1h-1zM26 18h3v1h-3zM30 18h2v1h-2zM3 19h1v1h-1zM5 19h1v1h-1zM8 19h3v1h-3zM17 19h3v1h-3zM26 19h1v1h-1zM28 19h1v1h-1zM0 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h1v1h-1zM14 20h3v1h-3zM20 20h2v1h-2zM29 20h3v1h-3zM0 21h1v1h-1zM2 21h3v1h-3zM8 21h1v1h-1zM10 21h1v1h-1zM15 21h2v1h-2zM19 21h2v1h-2zM23 21h1v1h-1zM26 21h2v1h-2zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h6v1h-6zM12 22h1v1h-1zM14 22h2v1h-2zM17 22h2v1h-2zM21 22h3v1h-3zM25 22h1v1h-1zM28 22h1v1h-1zM30 22h3v1h-3zM1 23h4v1h-4zM8 23h1v1h-1zM12 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM23 23h4v1h-4zM29 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM11 24h3v1h-3zM17 24h1v1h-1zM19 24h1v1h-1zM22 24h10v1h-10zM8 25h2v1h-2zM11 25h6v1h-6zM19 25h2v1h-2zM24 25h1v1h-1zM28 25h2v1h-2zM31 25h1v1h-1zM0 26h7v1h-7zM8 26h1v1h-1zM10 26h1v1h-1zM12 26h2v1h-2zM16 26h4v1h-4zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM11 27h4v1h-4zM16 27h3v1h-3zM20 27h5v1h-5zM28 27h5v1h-5zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM9 28h4v1h-4zM15 28h4v1h-4zM20 28h9v1h-9zM30 28h3v1h-3zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h1v1h-1zM10 29h1v1h-1zM14 29h1v1h-1zM16 29h1v1h-1zM20 29h1v1h-1zM23 29h1v1h-1zM27 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h4v1h-4zM14 30h5v1h-5zM21 30h1v1h-1zM24 30h1v1h-1zM26 30h2v1h-2zM30 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM11 31h1v1h-1zM13 31h2v1h-2zM17 31h1v1h-1zM20 31h1v1h-1zM22 31h3v1h-3zM26 31h3v1h-3zM32 31h1v1h-1zM0 32h7v1h-7zM8 32h2v1h-2zM11 32h4v1h-4zM16 32h2v1h-2zM19 32h1v1h-1zM21 32h1v1h-1zM23 32h1v1h-1zM28 32h1v1h-1z"/></svg></div>
+      </div>
+    </div>
+    <figure class="cover-img">
+      <img src="media/leaves/cover-stem-rust-2400.jpg" srcset="media/leaves/cover-stem-rust-1200.jpg 1200w, media/leaves/cover-stem-rust-2400.jpg 2400w" sizes="60vw" width="2400" height="1596"
+        alt="Wheat stems in a field, one stem covered from top to bottom with elongated orange-brown rust pustules that split the stem surface.">
+      <svg class="ann" viewBox="0 0 1400 931" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect x="652" y="300" width="112" height="330"/>
+        <line x1="764" y1="330" x2="860" y2="330"/>
+        <text x="868" y="322" class="en">orange-brown pustules,</text>
+        <text x="868" y="356" class="en">elongated, along the stem</text>
+        <text x="868" y="322" class="zh">橘褐色孢子堆</text>
+        <text x="868" y="356" class="zh">沿莖呈長條分布</text>
+      </svg>
+    </figure>
+  </div>
+  <p class="cover-credit"><span class="en">Photo: wheat stem rust, Yue Jin, USDA ARS, public domain, via Wikimedia Commons. Boxes and labels added by us.</span><span class="zh">照片：小麥莖鏽病，Yue Jin，USDA ARS，公有領域，取自 Wikimedia Commons。框與標籤是我們加的。</span></p>
+</section>
+
+<section class="screen" id="s01" data-nav="Input and score">
+  <header class="claim"><span class="no">01 / 10</span>
+    <h2><span class="en">The input is one leaf photo plus one question; a classification answer counts as correct if it names the right crop or disease</span><span class="zh">輸入是一張葉片照片加一句問題；分類題的答案寫到正確的作物或病名就算對</span></h2></header>
+  <p class="foot src-line"><span class="k">K1</span> <span class="tag" data-tag="Paper">Paper</span> <span>Fig. 1 p.2; scoring p.8; N p.7</span> <span class="tag" data-tag="Code">Code</span> <span>caption_generation.py:193-196</span> <span class="tag" data-tag="External">External</span> <span class="en">CDDMBench test file (disease_diagnosis.json)</span><span class="zh">CDDMBench 測試檔</span></p>
+  <div class="plate">
+    <div class="main">
+      <div class="duo" style="gap:24px">
+        <figure>
+          <div class="photo small"><img src="media/leaves/paper-fig1-leaf-253.jpg" width="253" height="219" alt="Paper Fig. 1 input: a narrow green leaf with faint yellow-orange flecks, photographed against a dark background."></div>
+          <figcaption><span class="tag" data-tag="Paper">Paper</span> <span class="en">Fig. 1 (p.2), the paper's own example input. Excerpt.</span><span class="zh">圖 1（p.2），論文自己的輸入範例，節錄。</span></figcaption>
+        </figure>
+        <div>
+          <dl class="io">
+            <dt><span data-term="I"><i>I</i></span></dt><dd><span class="en">the photo on the left</span><span class="zh">左邊這張照片</span></dd>
+            <dt><span data-term="Q"><i>Q</i></span></dt><dd class="mono">“Is this a wheat leaf or a corn leaf?”</dd>
+            <dt><span class="en">Label</span><span class="zh">標準答案</span></dt><dd class="mono">“This is a wheat leaf.”</dd>
+            <dt><span class="en">Plain VLM</span><span class="zh">一般 VLM</span></dt><dd class="mono">“This is a corn leaf.” <b>✗</b></dd>
+          </dl>
+          <div class="seg" role="group" aria-label="Question type">
+            <button type="button" class="btn" data-qtype="crop" aria-pressed="true"><span class="en">Crop question</span><span class="zh">作物題</span></button>
+            <button type="button" class="btn" data-qtype="disease"><span class="en">Disease question</span><span class="zh">病害題</span></button>
+            <button type="button" class="btn" data-qtype="qa"><span class="en">Knowledge QA</span><span class="zh">知識問答</span></button>
+          </div>
+          <p id="qtype-rule" class="demo-note" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="eq">
+        <span class="lbl"><span class="en">How a classification answer is scored (p.8, keyword match)</span><span class="zh">分類題怎麼計分（p.8，關鍵字比對）</span></span>
+        <div class="eq-sym" data-tex="\text{acc}=\frac{\#\{\text{answers containing the label's crop (or disease) name}\}}{N}"></div>
+      </div>
+      <div class="ctl" style="grid-template-columns: 9em 1fr 6em">
+        <label for="try-ans"><span class="en">Try an answer</span><span class="zh">試一個答案</span></label>
+        <input id="try-ans" type="text" value="This is a corn leaf." style="font:inherit;font-size:var(--fs-small);padding:6px 8px;border:1px solid var(--ink);background:var(--panel);color:var(--ink)">
+        <output id="try-out" class="mono">✗</output>
+      </div>
+      <p class="demo-note"><span class="lab demo">Demo</span> <span class="en">Rule only: the page checks whether the text contains “wheat”. The paper's scorer is CDDMBench's; the official repo has no scoring script (code-map §6).</span><span class="zh">只示範規則：頁面檢查文字裡有沒有「wheat」。論文用的是 CDDMBench 的評分程式；官方 repo 裡沒有評分程式（code-map 第 6 節）。</span></p>
+    </div>
+    <div class="read">
+      <table class="sym">
+        <thead><tr><th><span class="en">Symbol</span><span class="zh">符號</span></th><th><span class="en">What it is</span><span class="zh">是什麼</span></th><th><span class="en">Kind</span><span class="zh">種類</span></th></tr></thead>
+        <tbody>
+          <tr><td data-term="I"><i>I</i></td><td><span class="en">leaf image, H × W × 3 (RGB); size not stated in the paper</span><span class="zh">葉片影像，H × W × 3（RGB）；論文沒寫尺寸</span></td><td class="kind"><span class="en">data</span><span class="zh">資料</span></td></tr>
+          <tr><td data-term="Q"><i>Q</i></td><td><span class="en">question text from the benchmark</span><span class="zh">基準資料集的問題文字</span></td><td class="kind"><span class="en">data</span><span class="zh">資料</span></td></tr>
+          <tr><td data-term="A"><i>A</i></td><td><span class="en">answer text written by a model</span><span class="zh">模型寫的答案文字</span></td><td class="kind"><span class="en">model output</span><span class="zh">模型輸出</span></td></tr>
+          <tr><td data-term="N">N</td><td><span class="en">CDDMBench diagnosis questions</span><span class="zh">CDDMBench 診斷題數</span></td><td class="v">3,963</td></tr>
+        </tbody>
+      </table>
+      <details class="more"><summary><span class="en">How the image reaches the model (official code)</span><span class="zh">影像怎麼進模型（官方程式）</span></summary>
+        <p class="note" style="color:var(--ink)"><span class="en">Read the file's bytes → base64 → sent as <code>data:image/jpeg</code>. No resize or crop in the code; the API does its own preprocessing. Our 60-image local sample: 36 are 256×256, the rest 227–448 px wide, all RGB.</span><span class="zh">讀檔案位元組 → base64 → 以 <code>data:image/jpeg</code> 送出。程式裡沒有縮放或裁切，由 API 自己前處理。我們在本機的 60 張樣本：36 張 256×256，其餘寬 227–448 像素，全部 RGB。</span></p>
+        <details class="raw"><summary><span class="tag" data-tag="Code">Code</span> <span class="mono">caption_generation.py:193-196</span></summary><pre><code>    # Read local image and convert to base64
+    try:
+        with open(image_path, &quot;rb&quot;) as f:
+            image_data = base64.b64encode(f.read()).decode(&quot;utf-8&quot;)</code></pre><p class="demo-note">CPJ-Agricultural-Diagnosis @ f9abd8f, <span class="mono">step1_caption_generation and refinement/caption_generation.py</span>, MIT</p></details>
+      </details>
+      <div class="flag">
+        <h3><span class="tag" data-tag="Mismatch">Mismatch</span> <span class="en">“3963 test images” are 3,963 questions</span><span class="zh">「3963 test images」其實是 3,963 題</span></h3>
+        <p><span class="en">p.7 writes 3963 test images. The test file has 3,963 questions on 3,000 distinct images (60 classes); an image carries 1 to 4 questions.</span><span class="zh">p.7 寫 3963 張測試圖。測試檔是 3,963 題、3,000 張不同的圖（60 類），一張圖配 1 到 4 題。</span></p>
+      </div>
+      
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s02" data-nav="Three steps">
+  <header class="claim"><span class="no">02 / 10</span>
+    <h2><span class="en">Each of the three steps calls an existing model; no weight is trained anywhere</span><span class="zh">三個步驟各自呼叫現成模型，整條流程沒有訓練任何權重</span></h2></header>
+  <p class="foot src-line"><span class="k">K2</span> <span class="tag" data-tag="Paper">Paper</span> <span>Alg. 1 p.7; models and settings p.8; Table 1 p.9</span> <span class="tag" data-tag="Code">Code</span> <span>code-map §7</span></p>
+  <div class="plate">
+    <div class="main">
+      <div class="pipe" role="group" aria-label="Pipeline steps">
+        <button type="button" data-step="1" aria-pressed="true">
+          <span class="step">STEP 1 · Caption</span>
+          <span class="en">Describe the leaf, score the description, rewrite once if it scores below τ</span><span class="zh">描述葉片、替描述打分，低於 τ 就重寫一次</span>
+          <span class="kindm">VLM + LLM</span></button>
+        <button type="button" data-step="2">
+          <span class="step">STEP 2 · Prompt</span>
+          <span class="en">Write two answers: a disease view and a crop view</span><span class="zh">寫兩個答案：病害觀點、作物觀點</span>
+          <span class="kindm">VLM</span></button>
+        <button type="button" data-step="3">
+          <span class="step">STEP 3 · Judge</span>
+          <span class="en">Score both answers on five criteria and keep one</span><span class="zh">用五項準則給兩個答案打分，留下一個</span>
+          <span class="kindm">LLM, text only</span></button>
+      </div>
+      <div class="eq">
+        <span class="lbl"><span class="lab">Our summary</span> <span class="en">The whole pipeline as one function (our notation, not an equation in the paper)</span><span class="zh">整條流程寫成一個函數（我們整理的寫法，不是論文的式子）</span></span>
+        <div class="eq-sym" data-tex="(A^{*},R)=\mathrm{CPJ}\big(I,Q;\;\underbrace{\htmlClass{sym-W0}{W_0}}_{\text{frozen weights}},\;\underbrace{\htmlClass{sym-Pfew}{P_{\text{few}}},\htmlClass{sym-Ptask}{P_{\text{task}}},\htmlClass{sym-tau}{\tau},\htmlClass{sym-n}{n},\htmlClass{sym-Omega}{\Omega}}_{\text{chosen by the authors}}\big)"></div>
+      </div>
+      <p style="font-size:var(--fs-small)"><span class="en">Nothing is learned from data: “no gradient updates are ever required” (p.4). What the authors tuned by hand is the prompt text (about 12 rounds, p.6), τ, the number of examples n and the judge criteria Ω, on “a short validation run” whose data the paper does not name (p.8).</span><span class="zh">沒有從資料學任何東西：論文原話「no gradient updates are ever required」（p.4）。作者手動調的是提示詞（約改了 12 輪，p.6）、τ、示範數 n 和評審準則 Ω，用的是「a short validation run」，論文沒說用哪些資料（p.8）。</span></p>
+      <div class="bars" id="calls-bars"></div>
+    </div>
+    <div class="read">
+      <div data-step-panel="1">
+        <dl class="io">
+          <dt><span class="en">In</span><span class="zh">輸入</span></dt><dd><i>I</i>, <i>P</i><sub>few</sub></dd>
+          <dt><span class="en">Out</span><span class="zh">輸出</span></dt><dd><i class="c-cap">C*</i> <span class="en">(the caption kept)</span><span class="zh">（留下的描述）</span></dd>
+        </dl>
+        <table class="sym"><tbody>
+          <tr><td><span class="en">Caption writer</span><span class="zh">寫描述</span></td><td>Qwen2.5-VL-72B-Instruct / GPT-5-mini <span class="kind">VLM</span></td></tr>
+          <tr><td><span class="en">Caption scorer</span><span class="zh">描述評分</span></td><td><span class="en">“LLM judge”; model not named</span><span class="zh">「LLM judge」，沒寫是哪個模型</span> <span class="tag" data-tag="Not stated">Not stated</span></td></tr>
+          <tr><td><span class="en">Rewriter</span><span class="zh">重寫</span></td><td><span class="en">Eq. (3): the VLM again, with the image</span><span class="zh">式 (3)：同一個 VLM，帶影像</span></td></tr>
+          <tr><td><span class="en">Decoding</span><span class="zh">解碼</span></td><td class="mono">temperature 0 (p.8)</td></tr>
+        </tbody></table>
+      </div>
+      <div data-step-panel="2" hidden>
+        <dl class="io">
+          <dt><span class="en">In</span><span class="zh">輸入</span></dt><dd><i>X</i> = (<i>I</i>, <i class="c-cap">C*</i>, <i>Q</i>), <i>P</i><sub>task</sub></dd>
+          <dt><span class="en">Out</span><span class="zh">輸出</span></dt><dd><i class="c-a1">A⁽¹⁾</i>, <i class="c-a2">A⁽²⁾</i></dd>
+        </dl>
+        <table class="sym"><tbody>
+          <tr><td><span class="en">Answer writer</span><span class="zh">寫答案</span></td><td>GPT-5-Nano / Qwen-VL-Chat (7B) <span class="kind">VLM</span></td></tr>
+          <tr><td>GPT-5-Nano</td><td class="mono">reasoning_effort=medium, verbosity=low</td></tr>
+          <tr><td>Qwen-VL-Chat</td><td class="mono">temperature 0.5, top_p 0.8, max_tokens 400</td></tr>
+        </tbody></table>
+      </div>
+      <div data-step-panel="3" hidden>
+        <dl class="io">
+          <dt><span class="en">In</span><span class="zh">輸入</span></dt><dd><i class="c-cap">C*</i>, <i>Q</i>, <i class="c-a1">A⁽¹⁾</i>, <i class="c-a2">A⁽²⁾</i> — <span class="en">no image, no reference answer</span><span class="zh">不給影像、不給標準答案</span></dd>
+          <dt><span class="en">Out</span><span class="zh">輸出</span></dt><dd><i class="c-judge">A*</i>, <i>s*</i>, <i>s⁻</i>, <i>R</i></dd>
+        </dl>
+        <table class="sym"><tbody>
+          <tr><td><span class="en">Judge (p.8)</span><span class="zh">評審（p.8）</span></td><td>GPT-5-mini, temperature 0 <span class="kind">LLM</span></td></tr>
+          <tr><td><span class="en">Judge (Table 1, Qwen series)</span><span class="zh">評審（表 1，Qwen 系列）</span></td><td>Qwen2.5-VL-72B-Instruct <span class="tag" data-tag="Mismatch">Mismatch</span></td></tr>
+        </tbody></table>
+      </div>
+      <div class="flag">
+        <h3><span class="tag" data-tag="Mismatch">Mismatch</span> <span class="en">4.8 calls per query leaves one call out</span><span class="zh">每題 4.8 次呼叫少算一次</span></h3>
+        <p><span class="en">Algorithm 1 line 3 scores every first caption, but neither p.7 nor Table 1 counts that call, and the paper never says which model makes it. Table 1 counts 2.0 answer calls; the official code makes one call that returns both answers.</span><span class="zh">演算法 1 第 3 行每份初稿都要評分，但 p.7 和表 1 都沒算這次呼叫，論文也沒說是哪個模型評的。表 1 記答案 2.0 次；官方程式是一次呼叫同時回兩個答案。</span></p>
+        <p class="calc">paper: 1.0 + 0.8 + 2.0 + 1.0 = 4.8　·　code: 1 + 1 + 0.8 + 1 + 1 = 4.8</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s03" data-nav="Step 1: caption">
+  <header class="claim"><span class="no">03 / 10</span>
+    <h2><span class="en">Step 1 scores the caption and rewrites it once only if the score is below τ</span><span class="zh">步驟一先替描述打分，低於 τ 才重寫一次</span></h2></header>
+  <p class="foot src-line"><span class="k">K2 K4</span> <span class="tag" data-tag="Paper">Paper</span> <span>Eq. (1)–(3) p.6; Fig. 2 p.5; τ p.8</span> <span class="tag" data-tag="Code">Code</span> <span>caption_generation.py:56-71; caption_judge_optimize.py:271-275</span> <span class="tag" data-tag="External">External</span> <span>arXiv 2604.23701v1</span></p>
+  <div class="plate">
+    <div class="main">
+      <div class="duo" style="grid-template-columns: 11fr 9fr; align-items:start">
+      <figure>
+        <div class="photo">
+          <img src="media/leaves/wheat-leaf-rust-1800.jpg" srcset="media/leaves/wheat-leaf-rust-900.jpg 900w, media/leaves/wheat-leaf-rust-1800.jpg 1800w" sizes="55vw" width="1800" height="1130"
+            alt="Close-up of a wheat leaf blade with parallel veins, yellowing patches and hundreds of small orange-brown rust pustules scattered across it.">
+          <svg class="ann" viewBox="0 0 1000 628" preserveAspectRatio="none" aria-hidden="true">
+            <g data-link="blade"><rect class="r" x="4" y="4" width="992" height="620"/><rect class="r2" x="4" y="4" width="992" height="620"/></g>
+            <g data-link="vein"><rect class="r" x="60" y="110" width="330" height="80"/><rect class="r2" x="60" y="110" width="330" height="80"/></g>
+            <g data-link="pustule"><rect class="r" x="425" y="295" width="100" height="95"/><rect class="r2" x="425" y="295" width="100" height="95"/></g>
+            <g data-link="chlor"><rect class="r" x="560" y="400" width="300" height="120"/><rect class="r2" x="560" y="400" width="300" height="120"/></g>
+          </svg>
+        </div>
+        <figcaption><span class="tag" data-tag="Demo">Demo</span> <span class="en">Wheat leaf rust (Rasbak, CC BY-SA 3.0, cropped). Caption text is the paper's, written for its own image; boxes mark the same symptoms here.</span><span class="zh">小麥葉鏽（Rasbak，CC BY-SA 3.0，已裁切）。描述文字是論文對它自己那張圖寫的；框標出同樣病徵在這張照片的位置。</span></figcaption>
+      </figure>
+        <div style="display:grid;gap:10px">
+        <blockquote class="quote"><span class="who"><span class="c-cap">C₀</span> · Fig. 2 · rating 7</span>“The plant has long, slender leaves with numerous orange-brown pustules scattered on the surface. The leaves show premature browning and some collapse, with pustules measuring 1-2 mm...”</blockquote>
+        <blockquote class="quote"><span class="who"><span class="c-cap">C*</span> · Fig. 2 · rating 9 <span class="en">(p.6–7 says it is not re-scored)</span><span class="zh">（p.6–7 說精修後不再評分）</span></span>“<span class="phr" data-link="blade">Long, slender leaves</span> with <span class="phr" data-link="vein">parallel venation</span>. Symptoms: numerous discrete 2-8 mm irregular-oval <span class="phr" data-link="pustule">orange-brown pustules</span> concentrated mid-blade, showing <span class="phr" data-link="chlor">premature browning</span>, approximately 30% leaf area affected...”</blockquote>
+        </div>
+      </div>
+      <div class="flag">
+        <h3><span class="tag" data-tag="Mismatch">Mismatch</span> <span class="en">“Doubled” a rate that is already 80%</span><span class="zh">把已經 80% 的比率「加倍」</span></h3>
+        <p><span class="en">Journal p.8: raising τ to 8.5 “roughly doubled the refinement trigger rate”; the same paragraph says about 80% of first captions already fall below τ = 8.</span><span class="zh">期刊版 p.8：τ 提高到 8.5「roughly doubled the refinement trigger rate」；同一段又說 τ = 8 時約 80% 的初稿已經低於門檻。</span></p>
+        <p class="calc">0.80 × 2 = 1.60 &gt; 1</p>
+        <p><span class="en">arXiv v1: “…doubled the average number of refinement iterations”, written when refinement was a loop. Likely left over.</span><span class="zh">arXiv v1 寫的是「…doubled the average number of refinement iterations」，那時精修還是迴圈。很可能是改稿留下的。</span></p>
+      </div>
+    </div>
+    <div class="read">
+      <div class="eq">
+        <span class="lbl">(1)–(3) p.6</span>
+        <div class="eq-sym" data-tex="\htmlClass{sym-C0}{C_0}=\mathcal{M}_{\mathrm{VLM}}(I,P_{\mathrm{few}})"></div>
+        <div class="eq-sym" data-tex="\htmlClass{sym-s}{s}(C)=\frac{1}{\htmlClass{sym-k}{k}}\sum_{i=1}^{k}\htmlClass{sym-w}{w_i}\cdot \htmlClass{sym-d}{d_i}(C)"></div>
+        <div class="eq-sym" data-tex="\htmlClass{sym-Cstar}{C^{*}}=\begin{cases}C_0,& s(C_0)\ge \htmlClass{sym-tau}{\tau}\\ \mathcal{M}_{\mathrm{VLM}}(I,\mathcal{R}(C_0)),&\text{otherwise}\end{cases}"></div>
+        <div class="eq-sub" id="eq2-sub"></div>
+        <div class="eq-sub" id="eq3-sub"></div>
+      </div>
+      <div id="d-sliders" class="ctl2"></div>
+      <div class="ctl"><label for="tau"><span class="c-cap">τ</span></label><input id="tau" type="range" min="7" max="9" step="0.5" value="8" data-bind="tau"><output data-out="tau" data-fmt="1">8.0</output></div>
+      <p class="demo-note"><span class="lab demo">Demo</span> <span class="en">Our setting k = 5, wᵢ = 1, dᵢ ∈ [0, 10]: the paper defines neither wᵢ nor the range of dᵢ. The official code asks for one 1–10 integer instead.</span><span class="zh">我們的設定 k = 5、wᵢ = 1、dᵢ ∈ [0, 10]：論文沒定義 wᵢ，也沒定義 dᵢ 的範圍。官方程式只要一個 1–10 的整數。</span></p>
+      <div class="raws"><details class="raw"><summary><span class="tag" data-tag="Code">Code</span> <span class="mono">caption_generation.py:56-71</span></summary><pre><code>system_template = &quot;&quot;&quot;You are an expert agricultural assistant specializing in describing plant conditions from images.
+
+## Core Task
+Describe the visual features of the plant and any disease symptoms in the image, without identifying the plant or disease names.
+
+## Key Requirements
+1. Focus on describing the plant&#x27;s morphology, color, and overall condition.
+2. If disease symptoms are present, describe their appearance: color, shape, distribution, size, quantity, and extent.
+3. If no disease is visible, state that the plant appears healthy.
+4. Assess the severity and stage of any symptoms based on visual cues.
+5. Keep the description concise (90-100 words).
+6. If uncertain about features, indicate &quot;unable to describe clearly&quot; or &quot;need more images&quot;.
+
+## Output Format
+{format_instructions}
+&quot;&quot;&quot;</code></pre><p class="demo-note">CPJ-Agricultural-Diagnosis @ f9abd8f, <span class="mono">step1_caption_generation and refinement/caption_generation.py</span>, MIT</p></details> <details class="raw"><summary><span class="tag" data-tag="Code">Code</span> <span class="mono">caption_judge_optimize.py:271-275</span></summary><pre><code>        # Optimize if rating is below threshold
+        if evaluation[&quot;rating&quot;] &lt; threshold:
+            optimized_caption = optimize_caption(caption_text, evaluation[&quot;suggestions&quot;])
+            captions[i][&quot;image_caption&quot;] = optimized_caption  # Replace with optimized version
+            captions[i][&quot;optimized&quot;] = True</code></pre><p class="demo-note">CPJ-Agricultural-Diagnosis @ f9abd8f, <span class="mono">step1_caption_generation and refinement/caption_judge_optimize.py</span>, MIT</p></details></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s04" data-nav="Step 2: two answers">
+  <header class="claim"><span class="no">04 / 10</span>
+    <h2><span class="en">Step 2 writes two answers from the same input: a disease view and a crop view</span><span class="zh">步驟二用同一份輸入寫兩個答案：一個是病害觀點，一個是作物觀點</span></h2></header>
+  <p class="foot src-line"><span class="k">K2 K4</span> <span class="tag" data-tag="Paper">Paper</span> <span>Eq. (4)–(6) p.6; Fig. 1 p.2; Table 2 p.10; 3-shot p.10</span> <span class="tag" data-tag="Derived">Derived</span> <span>Δ</span> <span class="tag" data-tag="Code">Code</span> <span>diagnosis_vqa.py:46-52, 270-283</span></p>
+  <div class="plate">
+    <div class="main">
+      <div class="eq">
+        <span class="lbl">(4)–(5) p.6</span>
+        <div class="eq-sym" data-tex="\htmlClass{sym-A1}{A^{(i)}}=\mathcal{M}_{\mathrm{VQA}}(I,\htmlClass{sym-Cstar}{C^{*}},Q\mid \htmlClass{sym-V}{\mathcal{V}_i}),\quad i\in\{1,2\}"></div>
+        <div class="eq-sym" data-tex="\mathcal{A}=\{\htmlClass{sym-A1}{A^{(1)}},\htmlClass{sym-A2}{A^{(2)}}\}=\mathcal{M}_{\mathrm{VQA}}(\htmlClass{sym-X}{X},P_{\mathrm{task}}),\quad X=(I,C^{*},Q)"></div>
+      </div>
+      <div class="duo" style="grid-template-columns: minmax(0,380px) 1fr; align-items:start">
+        <figure>
+          <div class="photo">
+            <img src="media/leaves/wheat-leaf-rust-900.jpg" width="900" height="565" alt="The same wheat leaf rust close-up as screen 03, with the regions each answer talks about outlined.">
+            <svg class="ann" viewBox="0 0 1000 628" preserveAspectRatio="none" aria-hidden="true">
+              <g data-link="a1pust"><rect class="r" x="425" y="295" width="100" height="95"/><rect class="r2" x="425" y="295" width="100" height="95"/></g>
+              <g data-link="a2vein"><rect class="r" x="60" y="110" width="330" height="80"/><rect class="r2" x="60" y="110" width="330" height="80"/></g>
+              <g data-link="a2blade"><rect class="r" x="4" y="4" width="992" height="620"/><rect class="r2" x="4" y="4" width="992" height="620"/></g>
+            </svg>
+          </div>
+          <figcaption><span class="tag" data-tag="Demo">Demo</span> <span class="en">Same photo as 03. Answers are the paper's (Fig. 1).</span><span class="zh">和 03 同一張照片。答案文字是論文的（圖 1）。</span></figcaption>
+        </figure>
+        <div style="display:grid;gap:10px">
+          <blockquote class="quote a1"><span class="who"><span class="c-a1">A1 · <span class="en">disease view</span><span class="zh">病害觀點</span></span> · Fig. 1</span>“Wheat leaf with rust... <span class="phr" data-link="a1pust">orange-brown pustules</span>, early to moderate severity.”</blockquote>
+          <blockquote class="quote a2"><span class="who"><span class="c-a2">A2 · <span class="en">crop view</span><span class="zh">作物觀點</span></span> · Fig. 1</span>“Wheat leaf—<span class="phr" data-link="a2blade">slender, linear</span>, <span class="phr" data-link="a2vein">parallel venation</span>; corn leaves are broader with different anatomy.”</blockquote>
+        </div>
+      </div>
+      <div class="eq">
+        <span class="lbl">(6) p.6 · <span class="en">what the few-shot examples ℰ are said to do</span><span class="zh">論文說示範 ℰ 的作用</span></span>
+        <div class="eq-sym" data-tex="P(A\mid I,C,Q,\htmlClass{sym-E}{\mathcal{E}})\;\propto\;P(A\mid I,C,Q)\cdot\prod_{j=1}^{\htmlClass{sym-n}{n}}P(A_j\mid I_j,C_j,Q_j)"></div>
+        <div class="eq-sub" id="eq6-sub"></div>
+      </div>
+      <div class="ctl"><label for="pa1"><span class="en">P(A1 | I,C,Q)</span><span class="zh">P(A1 | I,C,Q)</span></label><input id="pa1" type="range" min="0.05" max="0.95" step="0.05" value="0.6" data-bind="pa1"><output data-out="pa1" data-fmt="2">0.60</output></div>
+      <div class="ctl"><label for="prodE"><span class="en">∏ over examples</span><span class="zh">示範連乘</span></label><input id="prodE" type="range" min="0.01" max="1" step="0.01" value="0.06" data-bind="prodE"><output data-out="prodE" data-fmt="2">0.06</output></div>
+      <p class="demo-note"><span class="lab demo">Demo</span> <span class="en">Numbers are ours. The paper never says whose distribution P is (Not stated). Move the second slider: the normalised result does not change.</span><span class="zh">數值是我們設的。論文沒說 P 是誰的機率分布（論文沒寫）。拉第二個滑桿：正規化後的結果不會變。</span></p>
+    </div>
+    <div class="read">
+      <table class="sym">
+        <thead><tr><th><span class="en">Symbol</span><span class="zh">符號</span></th><th><span class="en">What it is</span><span class="zh">是什麼</span></th><th><span class="en">Value</span><span class="zh">值</span></th></tr></thead>
+        <tbody>
+          <tr><td data-term="V">𝒱<sub>i</sub></td><td><span class="en">viewpoint written into the prompt</span><span class="zh">寫進提示的觀點</span> <span class="kind"><span class="en">set by authors</span><span class="zh">作者設定</span></span></td><td class="v"><span class="en">disease, crop</span><span class="zh">病害、作物</span></td></tr>
+          <tr><td data-term="E">ℰ</td><td><span class="en">fixed pool of hand-picked examples</span><span class="zh">固定的人工示範</span> <span class="kind"><span class="en">set by authors</span><span class="zh">作者設定</span></span></td><td class="v">5</td></tr>
+          <tr><td data-term="n">n</td><td><span class="en">examples used in the reported runs</span><span class="zh">報告結果用的示範數</span></td><td class="v">3</td></tr>
+          <tr><td data-term="X">X</td><td>(<i>I</i>, <i>C*</i>, <i>Q</i>): <span class="en">image + caption text + question text</span><span class="zh">影像＋描述文字＋問題文字</span></td><td class="v">—</td></tr>
+        </tbody>
+      </table>
+      <h3 style="font-size:var(--fs-small);margin:12px 0 4px"><span class="lab">Paper</span> <span class="en">Do the examples help? Table 2, crop, Qwen2.5-VL-72B captions</span><span class="zh">示範有沒有用？表 2，作物分類，Qwen2.5-VL-72B 描述</span></h3>
+      <table class="data">
+        <thead><tr><th></th><th>+ Caption</th><th>+ Few-shot</th><th>Δ</th></tr></thead>
+        <tbody>
+          <tr><td>Qwen-VL-Chat</td><td>29.30%</td><td>53.39%</td><td class="mono">+24.09</td></tr>
+          <tr><td>GPT-5-Nano</td><td>51.20%</td><td>50.10%</td><td class="mono">−1.10</td></tr>
+        </tbody>
+      </table>
+      <details class="raw"><summary><span class="tag" data-tag="Code">Code</span> <span class="mono">diagnosis_vqa.py:46-52</span></summary><pre><code>1. Base answers solely on image, caption, and question
+2. Prioritize scientific accuracy
+3. Never return empty answers
+4. BOTH answers must include BOTH plant type and disease type
+5. Answer1: Focus on PEST/DISEASE identification (symptoms, severity, features)
+6. Answer2: Focus on CROP identification (type, variety, morphology)
+7. Both answers should be scientifically accurate and detailed</code></pre><p class="demo-note">CPJ-Agricultural-Diagnosis @ f9abd8f, <span class="mono">step2_vqa_generation/diagnosis_vqa.py</span>, MIT</p></details>
+      <div class="flag">
+        <h3><span class="tag" data-tag="Mismatch">Mismatch</span> <span class="en">Eq. (6) cannot express what the examples do</span><span class="zh">式 (6) 寫不出示範的作用</span></h3>
+        <p><span class="en">The product on the right has no A in it, so it is a constant. After normalising over A, P(A | I,C,Q,ℰ) = P(A | I,C,Q): the examples drop out. Yet the examples add +24.09 pp for Qwen-VL-Chat and nothing for GPT-5-Nano (table above): the equation, not the experiment, is wrong.</span><span class="zh">右邊的連乘裡沒有 A，是常數。對 A 正規化之後 P(A | I,C,Q,ℰ) = P(A | I,C,Q)，示範整個消失。但示範讓 Qwen-VL-Chat 多了 +24.09 pp、對 GPT-5-Nano 沒幫助（上表）：錯的是式子，不是實驗。</span></p>
+        <p><span class="en">Code: one call returns both answers, and the examples are text only; the test image is attached to every example turn.</span><span class="zh">程式：一次呼叫同時回兩個答案；示範只有文字，每一則示範都附上同一張測試圖。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s05" data-nav="Step 3: judge">
+  <header class="claim"><span class="no">05 / 10</span>
+    <h2><span class="en">Step 3: a judge sees only the caption and the question, and scores both answers on five criteria</span><span class="zh">步驟三：評審只看描述與問題，用五項準則替兩個答案打分</span></h2></header>
+  <p class="foot src-line"><span class="k">K2 K4</span> <span class="tag" data-tag="Paper">Paper</span> <span>Eq. (7)–(9) p.6–7; Fig. 1 p.2; Fig. 2 p.5; scores p.9</span> <span class="tag" data-tag="Code">Code</span> <span>diagnosis_judge.py:25-60, 135-147</span></p>
+  <div class="plate">
+    <div class="main">
+      <div class="eq">
+        <span class="lbl">(7)–(9) p.6–7</span>
+        <div class="eq-sym" data-tex="\htmlClass{sym-Score}{\mathrm{Score}}(A)=\frac{1}{|\htmlClass{sym-Omega}{\Omega}|}\sum_{\omega\in\Omega}\htmlClass{sym-g}{g_{\omega}}(A,C^{*},Q),\qquad g_\omega\in[0,1]"></div>
+        <div class="eq-sym" data-tex="\mathrm{Judgement}(A^{(1)},A^{(2)})=\langle \htmlClass{sym-Astar}{A^{*}},\htmlClass{sym-sstar}{s^{*}},\htmlClass{sym-sminus}{s^{-}},\htmlClass{sym-R}{R}\rangle,\qquad A^{*}=\arg\max_{A\in\mathcal{A}}\mathrm{Score}(A)"></div>
+        <div class="eq-sub" id="eq7-sub"></div>
+        <div class="eq-sub" id="eq9-sub"></div>
+      </div>
+      <table class="data" id="crit">
+        <thead><tr><th><span class="en">Criterion ω (Fig. 2, code)</span><span class="zh">準則 ω（圖 2、程式）</span></th><th class="c-a1" colspan="2">A1 <span class="en">disease</span><span class="zh">病害</span></th><th class="c-a2" colspan="2">A2 <span class="en">crop</span><span class="zh">作物</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="demo-note"><span class="lab demo">Demo</span> <span class="en">Scores chosen by us so the totals match Fig. 1 (A2 : A1 = 4.2:3.5); the paper prints only totals. Steps of 0.1, because the prompt's 0 / 0.5 / 1 anchors cannot add up to 4.2.</span><span class="zh">分數是我們選的，讓總分和圖 1 一樣（A2 : A1 = 4.2:3.5）；論文只印總分。每格 0.1，因為提示的錨點 0、0.5、1 加不出 4.2。</span></p>
+      <div class="raws"><details class="raw"><summary><span class="tag" data-tag="Code">Code</span> <span class="mono">diagnosis_judge.py:25-60</span></summary><pre><code>system_template = &quot;&quot;&quot;You are an agricultural expert evaluating two answers to a question about plant disease diagnosis.
+
+## Evaluation Criteria:
+1. **Accuracy of Plant Identification**: Correct identification of crop species
+2. **Accuracy of Disease/Pest Identification**: Correct identification of disease or pest
+3. **Symptom Description Accuracy**: Precise description of disease symptoms
+4. **Adherence to Required Format**: Proper structure with plant and disease identification
+5. **Completeness and Professionalism**: Comprehensive and scientifically sound response
+
+## Task:
+Compare Answer 1 and Answer 2 based on the above criteria and select the better one.
+
+## Output Format:
+Provide your response in JSON format with the following structure:
+{{
+  &quot;choice&quot;: 1 or 2,
+  &quot;reason&quot;: &quot;Brief explanation for your choice&quot;,
+  &quot;scores&quot;: {{
+    &quot;answer1&quot;: {{
+      &quot;plant_accuracy&quot;: 0-1 (1: precise species, 0.5: genus, 0: wrong),
+      &quot;disease_accuracy&quot;: 0-1 (1: specific disease, 0.5: disease type, 0: wrong),
+      &quot;symptom_accuracy&quot;: 0-1 (1: detailed symptoms, 0.5: general, 0: inaccurate),
+      &quot;format_adherence&quot;: 0-1 (1: both plant and disease, 0.5: one missing, 0: neither),
+      &quot;completeness&quot;: 0-1 (1: comprehensive, 0.5: partial, 0: minimal),
+      &quot;total&quot;: 0-5 (sum of all above criteria)
+    }},
+    &quot;answer2&quot;: {{
+      &quot;plant_accuracy&quot;: 0-1,
+      &quot;disease_accuracy&quot;: 0-1,
+      &quot;symptom_accuracy&quot;: 0-1,
+      &quot;format_adherence&quot;: 0-1,
+      &quot;completeness&quot;: 0-1,
+      &quot;total&quot;: 0-5 (sum of all above criteria)
+    }}
+  }}
+}}</code></pre><p class="demo-note">CPJ-Agricultural-Diagnosis @ f9abd8f, <span class="mono">step3_answer_selection/diagnosis_judge.py</span>, MIT</p></details> <details class="raw"><summary><span class="tag" data-tag="Code">Code</span> <span class="mono">diagnosis_judge.py:135-147</span></summary><pre><code>            # Check if there&#x27;s a choice
+            if &quot;choice&quot; in result and result[&quot;choice&quot;] in [1, 2]:
+                choice = result[&quot;choice&quot;]
+                reason = result.get(&quot;reason&quot;, &quot;No reason provided&quot;)
+
+                # Process data
+                answer1_score = 0
+                answer2_score = 0
+
+                if &quot;scores&quot; in result:
+                    scores = result[&quot;scores&quot;]
+                    answer1_score = sum(scores.get(&quot;answer1&quot;, {}).values()) if isinstance(scores.get(&quot;answer1&quot;), dict) else 0
+                    answer2_score = sum(scores.get(&quot;answer2&quot;, {}).values()) if isinstance(scores.get(&quot;answer2&quot;), dict) else 0</code></pre><p class="demo-note">CPJ-Agricultural-Diagnosis @ f9abd8f, <span class="mono">step3_answer_selection/diagnosis_judge.py</span>, MIT</p></details></div>
+    </div>
+    <div class="read">
+      <dl class="io">
+        <dt><span class="en">In</span><span class="zh">輸入</span></dt><dd><i class="c-cap">C*</i>, <i>Q</i>, <i class="c-a1">A⁽¹⁾</i>, <i class="c-a2">A⁽²⁾</i></dd>
+        <dt><span class="en">Not given</span><span class="zh">不給</span></dt><dd><span class="en">the image, the reference answer (Fig. 2, p.3, p.7)</span><span class="zh">影像、標準答案（圖 2、p.3、p.7）</span>
+          <div class="photo hidden-from-judge" style="max-width:200px;margin-top:6px"><img src="media/leaves/wheat-leaf-rust-900.jpg" width="900" height="565" alt="The leaf photo greyed out: the judge never sees it."><div class="stamp"><b class="en">not sent to the judge</b><b class="zh">不會送給評審</b></div></div></dd>
+        <dt><span class="en">Who</span><span class="zh">誰算的</span></dt><dd><span class="en">an LLM, temperature 0: GPT-5-mini on p.8, but Table 1 lists Qwen2.5-VL-72B for the Qwen series</span><span class="zh">LLM，temperature 0：p.8 寫 GPT-5-mini，表 1 的 Qwen 系列卻寫 Qwen2.5-VL-72B</span> <span class="tag" data-tag="Mismatch">Mismatch</span></dd>
+      </dl>
+      <blockquote class="quote judge"><span class="who"><span class="c-judge">R</span> · Fig. 1</span>“Answer 2 directly addresses crop identification via morphological features... Answer 1 focuses on disease description, which is less relevant to the question. (Answer 2 vs Answer 1 = 4.2:3.5).”</blockquote>
+      <div class="flag">
+        <h3><span class="tag" data-tag="Mismatch">Mismatch</span> <span class="en">Eq. (9) is an argmax; the code takes the judge's own “choice”</span><span class="zh">式 (9) 是 argmax；程式照評審自己填的 choice</span></h3>
+        <p><span class="en">diagnosis_judge.py keeps whichever answer the LLM names in its “choice” field; the scores are only summed and stored. The sum also adds the “total” field, so stored scores run 0–10.</span><span class="zh">diagnosis_judge.py 直接採用 LLM 在 choice 欄寫的答案；分數只加總後存起來。加總時連 total 一起加，所以存下的分數是 0–10。</span></p>
+        <p><span class="en">Smaller issue: Eq. (7) is a mean in [0, 1], but the paper reports 4.9/5, 3.6/5 and 4.2 : 3.5. That is the sum, i.e. 5 × the mean: a notation slip, not a wrong number.</span><span class="zh">較小的問題：式 (7) 是 [0, 1] 之間的平均，論文卻報 4.9/5、3.6/5、4.2 : 3.5。那是總和，也就是平均 × 5：記號不一致，數字本身沒錯。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s06" data-nav="Setup and cost">
+  <header class="claim"><span class="no">06 / 10</span>
+    <h2><span class="en">Three public benchmarks, two caption models crossed with two answer models, one fixed set of prompts</span><span class="zh">三個公開基準、兩種描述模型交叉兩種回答模型、同一套提示</span></h2></header>
+  <p class="foot src-line"><span class="k">K1 K3</span> <span class="tag" data-tag="Paper">Paper</span> <span>datasets p.7–8, 13–14; models and settings p.8; Table 1 p.9</span> <span class="tag" data-tag="Derived">Derived</span> <span class="en">cost cells recomputed (facts F213)</span><span class="zh">成本格重算（F213）</span></p>
+  <div class="plate">
+    <div class="main">
+      <div class="note" style="margin-top:0"><b><span class="en">What the paper sets out to show (p.1–3)</span><span class="zh">論文想證明什麼（p.1–3）</span></b><br>
+        <span class="en">(1) Adding a caption gives most of the gain. (2) Two viewpoints plus a judge add more, with a written reason. (3) All of it works without training and carries over to other benchmarks.</span><span class="zh">（1）加上描述帶來大部分增益。（2）兩個觀點加評審再往上加，還附書面理由。（3）全程不訓練，換到其他基準也有效。</span></div>
+      <table class="data">
+        <thead><tr><th><span class="en">Benchmark</span><span class="zh">基準</span></th><th><span class="en">Size</span><span class="zh">規模</span></th><th><span class="en">Scored by</span><span class="zh">評分</span></th></tr></thead>
+        <tbody>
+          <tr><td>CDDMBench <span class="kind"><span class="en">diagnosis</span><span class="zh">診斷</span></span></td><td>3,963 <span class="en">questions</span><span class="zh">題</span> / 3,000 <span class="en">images</span><span class="zh">張</span></td><td><span class="en">keyword match</span><span class="zh">關鍵字比對</span></td></tr>
+          <tr><td>CDDMBench <span class="kind"><span class="en">knowledge QA</span><span class="zh">知識問答</span></span></td><td>20</td><td><span class="en">GPT-4, 1–10 → 100</span><span class="zh">GPT-4 打 1–10 分，換算成 100 分</span></td></tr>
+          <tr><td>AgMMU-MCQs</td><td>767 <span class="en">four-choice</span><span class="zh">四選一</span></td><td><span class="en">exact letter</span><span class="zh">選項字母完全相同</span></td></tr>
+          <tr><td>MIRAGE MMST</td><td>8184</td><td><span class="en">MIRAGE's own</span><span class="zh">MIRAGE 原生評分</span></td></tr>
+        </tbody>
+      </table>
+      <table class="data" style="margin-top:16px">
+        <thead><tr><th><span class="en">Role</span><span class="zh">角色</span></th><th><span class="en">Options (Table 2 crosses them, 2 × 2)</span><span class="zh">選項（表 2 交叉組合，2 × 2）</span></th></tr></thead>
+        <tbody>
+          <tr><td><span class="en">Caption (VLM)</span><span class="zh">描述（VLM）</span></td><td>Qwen2.5-VL-72B-Instruct · GPT-5-mini</td></tr>
+          <tr><td><span class="en">Answers (VLM)</span><span class="zh">答案（VLM）</span></td><td>GPT-5-Nano · Qwen-VL-Chat 7B</td></tr>
+          <tr><td><span class="en">Judge (LLM)</span><span class="zh">評審（LLM）</span></td><td><span class="en">GPT-5-mini (p.8); Qwen2.5-VL-72B for the Qwen series (Table 1)</span><span class="zh">GPT-5-mini（p.8）；表 1 的 Qwen 系列寫 Qwen2.5-VL-72B</span> <span class="tag" data-tag="Mismatch">Mismatch</span></td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:var(--fs-small)"><span class="en">All models are reached through hosted APIs, with no fixed model version; τ = 8, one refinement at most, 3 of 5 fixed examples; each setting reports one number, with no repeated runs or variance (Not stated). No training set is used.</span><span class="zh">所有模型都經雲端 API 呼叫，沒有固定模型版本；τ = 8、最多精修一次、5 組固定示範用 3 組；每個設定只報一個數字，沒有重複執行或變異（論文沒寫）。沒有用到訓練集。</span></p>
+    </div>
+    <div class="read">
+      <div class="seg" role="group" aria-label="Backbone"><span class="lab">Paper · Table 1</span>
+        <button type="button" class="btn" data-cost="gpt" aria-pressed="true"><span class="en">GPT series</span><span class="zh">GPT 系列</span></button>
+        <button type="button" class="btn" data-cost="qwen"><span class="en">Qwen series</span><span class="zh">Qwen 系列</span></button>
+      </div>
+      <table class="data" id="cost" style="margin-top:12px">
+        <thead><tr><th><span class="en">Stage (Table 1a)</span><span class="zh">階段（表 1a）</span></th><th><span class="en">Calls</span><span class="zh">呼叫</span></th><th>USD</th></tr></thead>
+        <tbody>
+          <tr><td><span class="en">Caption, first pass</span><span class="zh">描述初稿</span></td><td>1.0</td><td data-c-gpt="$0.00053" data-c-qwen="$0.00020 (¥0.0014)"></td></tr>
+          <tr><td><span class="en">Caption refinement</span><span class="zh">描述精修</span></td><td>0.8</td><td data-c-gpt="$0.00032" data-c-qwen="$0.00010 (¥0.0007)"></td></tr>
+          <tr><td><span class="en">Two answers</span><span class="zh">兩個答案</span></td><td>2.0</td><td data-c-gpt="$0.00019" data-c-qwen="$0.00012 (¥0.0009)"></td></tr>
+          <tr><td><span class="en">Judge</span><span class="zh">評審</span></td><td>1.0</td><td data-c-gpt="$0.00038" data-c-qwen="$0.00012 (¥0.0009)"></td></tr>
+          <tr><th><span class="en">Total per query</span><span class="zh">每題合計</span></th><th>4.8 (avg.)</th><th data-c-gpt="$0.00142" data-c-qwen="$0.00053 (¥0.0038)"></th></tr>
+        </tbody>
+      </table>
+      <p class="note"><span class="en">Every cell recomputes from the listed token counts and prices (p.8–9). For comparison, GPT-4o single pass is $0.00375 per query.</span><span class="zh">每一格都能用表上的 token 數與單價重算（p.8–9）。對照：GPT-4o 單次呼叫每題 $0.00375。</span></p>
+      <p style="font-size:var(--fs-small)"><span class="en">Wall time for one full CDDMBench run: about 8 h for captions, 5 h for answers, 0.5 h for judging (p.8).</span><span class="zh">完整跑一次 CDDMBench 的時間：描述約 8 小時、答案約 5 小時、評審約 0.5 小時（p.8）。</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s07" data-nav="CDDMBench results">
+  <header class="claim"><span class="no">07 / 10</span>
+    <h2><span class="en">On CDDMBench, GPT-5-Nano gains mostly from captions and Qwen-VL-Chat from examples; the judge step is mostly not significant</span><span class="zh">CDDMBench：GPT-5-Nano 的進步主要來自描述，Qwen-VL-Chat 主要來自示範；評審這一步多半不顯著</span></h2></header>
+  <p class="foot src-line"><span class="k">K3 K4</span> <span class="tag" data-tag="Paper">Paper</span> <span>Table 2, p.10; Z tests p.10</span> <span class="tag" data-tag="Derived">Derived</span> <span class="en">Δ and z recomputed from the table</span><span class="zh">差與 z 由表重算</span></p>
+  <div class="plate">
+    <div class="main">
+      <div class="seg" role="group" aria-label="Caption generator">
+        <span class="kind"><span class="en">Caption by</span><span class="zh">描述模型</span></span>
+        <button type="button" class="btn" data-pick="gen" data-val="qwen" aria-pressed="true">Qwen2.5-VL-72B</button>
+        <button type="button" class="btn" data-pick="gen" data-val="gpt">GPT-5-mini</button>
+      </div>
+      <div class="seg" role="group" aria-label="Answer model" style="margin-top:8px">
+        <span class="kind"><span class="en">Answers by</span><span class="zh">回答模型</span></span>
+        <button type="button" class="btn" data-pick="vqa" data-val="nano" aria-pressed="true">GPT-5-Nano</button>
+        <button type="button" class="btn" data-pick="vqa" data-val="qvl">Qwen-VL-Chat</button>
+      </div>
+      <div class="seg" role="group" aria-label="Metric" style="margin:8px 0 16px">
+        <span class="kind"><span class="en">Metric</span><span class="zh">指標</span></span>
+        <button type="button" class="btn" data-pick="met" data-val="crop"><span class="en">Crop</span><span class="zh">作物分類</span></button>
+        <button type="button" class="btn" data-pick="met" data-val="disease" aria-pressed="true"><span class="en">Disease</span><span class="zh">病害分類</span></button>
+        <button type="button" class="btn" data-pick="met" data-val="qa"><span class="en">Knowledge QA</span><span class="zh">知識問答</span></button>
+      </div>
+      <div class="bars" id="t2-bars" aria-live="polite"></div>
+      <p class="note"><span class="lab">Paper</span> <span class="en">Bars are Table 2 cells (p.10). Click a bar to test that step against the one before it.</span><span class="zh">長條就是表 2 的格子（p.10）。點一根長條，檢定這一步和前一步的差。</span></p>
+      <div class="eq">
+        <span class="lbl"><span class="lab">Derived</span> <span class="en">Two-proportion z (unpaired, as the paper does on p.10)</span><span class="zh">兩比例 z 檢定（未配對，照論文 p.10 的做法）</span></span>
+        <div class="eq-sym" data-tex="z=\dfrac{\hat p_2-\hat p_1}{\sqrt{\bar p(1-\bar p)\,\frac{2}{N}}},\qquad \bar p=\frac{\hat p_1+\hat p_2}{2},\; N=3963"></div>
+        <div class="eq-sub" id="t2-z"></div>
+      </div>
+    </div>
+    <div class="read">
+      <dl class="io">
+        <dt><span class="en">Data</span><span class="zh">資料</span></dt><dd><span class="en">3,963 questions on 3,000 images, 60 crop–disease classes</span><span class="zh">3,963 題、3,000 張圖、60 個作物–病害類別</span></dd>
+        <dt><span class="en">Score</span><span class="zh">評分</span></dt><dd><span class="en">keyword match (crop, disease); QA: GPT-4 grade on 20 questions</span><span class="zh">關鍵字比對（作物、病害）；知識問答：GPT-4 評 20 題</span></dd>
+        <dt><span class="en">Runs</span><span class="zh">次數</span></dt><dd><span class="en">one number per setting; no variance reported</span><span class="zh">每個設定只報一個數，沒有報變異</span></dd>
+        <dt><span class="en">Best</span><span class="zh">最好</span></dt><dd><span class="en">disease 33.70%, crop 63.38% (GPT-5-mini captions + GPT-5-Nano + judge)</span><span class="zh">病害 33.70%、作物 63.38%（GPT-5-mini 描述＋GPT-5-Nano＋評審）</span></dd>
+      </dl>
+      <table class="sym" id="t2-steps">
+        <thead><tr><th><span class="en">Step</span><span class="zh">這一步</span></th><th><span class="en">Δ</span><span class="zh">差</span></th><th>z</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note"><span class="en">|z| &gt; 1.96 means p &lt; 0.05. Unpaired, like the paper's p.10 tests; the paper's paired McNemar tests are in an online appendix we could not read. QA has only 20 questions, so no z is shown.</span><span class="zh">|z| &gt; 1.96 代表 p &lt; 0.05。和論文 p.10 一樣是未配對檢定；論文的配對 McNemar 檢定在線上附錄，我們沒看到。知識問答只有 20 題，不算 z。</span></p>
+      <div class="flag">
+        <h3><span class="tag" data-tag="Mismatch">Mismatch</span> <span class="en">p.10 credits the whole pipeline's gain to captions</span><span class="zh">p.10 把整條流程的增益算給描述</span></h3>
+        <p><span class="en">Qwen-VL-Chat with GPT-5-mini captions, crop: the paper's “caption contribution” is the full pipeline, <b>+23.05</b> pp. Adding the caption alone gives <b>+0.44</b> pp.</span><span class="zh">Qwen-VL-Chat 配 GPT-5-mini 描述、作物分類：論文說的「描述貢獻」其實是整條流程 <b>+23.05</b> pp；只加描述是 <b>+0.44</b> pp。</span></p>
+        <p class="calc">51.60 − 28.55 = 23.05　·　28.99 − 28.55 = 0.44</p>
+        <button type="button" class="btn" data-show="gpt,qvl,crop"><span class="en">Show these bars</span><span class="zh">顯示這組長條</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s08" data-nav="AgMMU Table 5">
+  <header class="claim"><span class="no">08 / 10</span>
+    <h2><span class="en">AgMMU: the averages check out, but six cells of Table 5 fail the table's own recovery rule</span><span class="zh">AgMMU：平均分數驗算得過，但表 5 有 6 格不符合表自己的還原規則</span></h2></header>
+  <p class="foot src-line"><span class="k">K3 K4</span> <span class="tag" data-tag="Paper">Paper</span> <span>Table 5 p.13; “within 0.4 pp” p.12; Z tests p.13</span> <span class="tag" data-tag="Derived">Derived</span> <span class="en">k = p × N, averages and z recomputed</span><span class="zh">k、平均與 z 重算</span></p>
+  <div class="plate">
+    <div class="main">
+      <p style="font-size:var(--fs-tiny);margin:0"><span class="en">Table 5's caption: each cell's number of correct answers “can be recovered as the displayed percentage times the column's N, rounded”.</span><span class="zh">表 5 的說明：每格答對題數「can be recovered as the displayed percentage times the column's N, rounded」。</span></p>
+      <table class="data" id="t5">
+        <thead><tr><th><span class="en">Ours (Table 5, p.13)</span><span class="zh">作者的結果（表 5，p.13）</span></th>
+          <th>Disease<br><span class="mono">N=139</span></th><th>Insect<br><span class="mono">N=144</span></th><th>Species<br><span class="mono">N=145</span></th><th>Mgmt<br><span class="mono">N=161</span></th><th>Symptom<br><span class="mono">N=178</span></th><th>Avg<br><span class="mono">N=767</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="seg" style="margin-top:12px"><span class="lab">Derived</span>
+        <button type="button" class="btn" id="t5-recover" aria-pressed="true"><span class="en">1. Recover counts k = p × N</span><span class="zh">1. 還原題數 k = p × N</span></button>
+        <button type="button" class="btn" id="t5-swap" aria-pressed="false"><span class="en">2. Swap Species ↔ Mgmt</span><span class="zh">2. 物種 ↔ 管理 對調</span></button>
+        <button type="button" class="btn" id="t5-all" aria-pressed="false"><span class="en">Show all 8 rows</span><span class="zh">顯示全部 8 列</span></button>
+      </div>
+      <div class="eq">
+        <span class="lbl"><span class="en">Weighted average, selected row (click a row)</span><span class="zh">加權平均，選中的那一列（點列可換）</span></span>
+        <div class="eq-sym" data-tex="\overline{p}=\frac{\sum_{c} N_c\,p_c}{\sum_c N_c}=\frac{139p_{\mathrm{dis}}+144p_{\mathrm{ins}}+145p_{\mathrm{spe}}+161p_{\mathrm{man}}+178p_{\mathrm{sym}}}{767}"></div>
+        <div class="eq-sub" id="t5-sub"></div>
+      </div>
+    </div>
+    <div class="read">
+      <div class="note" style="margin-top:0">
+        <b><span class="en">What the paper claims (Table 5, p.12–13)</span><span class="zh">論文的主結果（表 5，p.12–13）</span></b><br>
+        GPT-5-Nano 66.23 → <b>77.84</b>（z = 5.07）　·　Qwen-VL-Chat 56.48 → <b>64.54</b>（z = 3.23）<br>
+        <span class="en">66.23, 77.84 and 64.54 are whole counts out of 767 and the z values recompute. The Qwen start, 56.48, is not a whole count (four of its cells are not either), so that gain rests on an unexplained baseline.</span><span class="zh">66.23、77.84、64.54 都是 767 題中的整數題數，z 值重算相符。Qwen 的起點 56.48 不是整數題數（那一列另有四格也不是），所以這組增益的起點來源不明。</span>
+      </div>
+      <dl class="io">
+        <dt><span class="en">Outlined</span><span class="zh">框起來的</span></dt><dd><span class="en">p × N is not a whole number in its own column</span><span class="zh">p × N 在自己這欄不是整數</span></dd>
+        <dt><span class="en">But</span><span class="zh">但是</span></dt><dd><span class="en">it is a whole number in the other column: 88.82 = 143/161, 73.79 = 107/145</span><span class="zh">換成另一欄就是整數：88.82 = 143/161、73.79 = 107/145</span></dd>
+      </dl>
+      <div class="flag">
+        <h3><span class="tag" data-tag="Mismatch">Mismatch</span> <span class="en">A Species ↔ Management swap explains all six cells</span><span class="zh">物種與管理兩欄對調，可以解釋全部 6 格</span></h3>
+        <p><span class="en">Rows whose cells divide cleanly reproduce the printed average to 0.00. The three outlined rows miss by 0.18–0.38 as labelled, and by 0.00–0.01 after swapping. p.12 calls a gap “within 0.4 pp” rounding error; two-decimal rounding cannot produce it.</span><span class="zh">能整除的列，重算平均和表上差 0.00。框起來的三列照欄名算差 0.18–0.38，對調後差 0.00–0.01。p.12 說「within 0.4 pp」是四捨五入誤差；兩位小數的進位做不出這麼大的差。</span></p>
+        <p><span class="en">Consequence: the only judge regression the authors call confirmed (Management 90.06 → 74.48, Z=−3.66, p.13) sits on swapped cells. After the swap it becomes 75.17 → 74.48 (z = −0.14) and 90.06 → 92.55 (z = +0.79).</span><span class="zh">影響：作者唯一認定的評審退步（管理 90.06 → 74.48，Z=−3.66，p.13）正好落在對調的格子。對調後變成 75.17 → 74.48（z = −0.14）與 90.06 → 92.55（z = +0.79）。</span></p>
+        <p class="demo-note"><span class="en">This is the only consistent explanation we found, not something the authors state. The Qwen zero-shot row has four other cells that are not k/N; a swap does not explain those.</span><span class="zh">這是我們找到唯一說得通的解釋，作者沒有這樣說。Qwen 零樣本那一列另有四格不是 k/N，對調解釋不了。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s09" data-nav="Judge validation">
+  <header class="claim"><span class="no">09 / 10</span>
+    <h2><span class="en">Experts largely agree with the judge's picks; the “73% correct” figure is undefined and, if scored like Table 2, cannot fit it</span><span class="zh">專家和評審的選擇大致一致；「評審選中 73% 正確」沒有定義，若照表 2 的標準就對不上</span></h2></header>
+  <p class="foot src-line"><span class="k">K4 K5</span> <span class="tag" data-tag="Paper">Paper</span> <span>p.11–12; Eq. (10) p.7; Table 2 p.10</span> <span class="tag" data-tag="Derived">Derived</span> <span>P_e; Wilson CI [68.4, 77.1] recomputed</span></p>
+  <div class="plate">
+    <div class="main">
+      <p style="font-size:var(--fs-small);margin-top:0"><span class="en">Human check (p.11–12): five PhD plant pathologists from three institutions rated a random 10% of judged pairs, N=396, on the same 5-point rubric.</span><span class="zh">人工驗證（p.11–12）：三個機構的五位植物病理學博士，評了隨機抽出的 10% 已由評審挑選過的答案配對（N=396），用同一套 5 分量表。</span></p>
+      <div class="eq">
+        <span class="lbl">(10) p.7 · Cohen's κ</span>
+        <div class="eq-sym" data-tex="\htmlClass{sym-kappa}{\kappa}=\frac{\htmlClass{sym-Po}{P_o}-\htmlClass{sym-Pe}{P_e}}{1-P_e}"></div>
+        <div class="eq-sub" id="eq10-sub"></div>
+      </div>
+      <div class="ctl"><label for="po">P<sub>o</sub></label><input id="po" type="range" min="0.80" max="1" step="0.005" value="0.96" data-bind="po"><output data-out="po" data-fmt="3">0.960</output></div>
+      <div class="ctl"><label for="pe">P<sub>e</sub></label><input id="pe" type="range" min="0.30" max="0.80" step="0.01" value="0.60" data-bind="pe"><output data-out="pe" data-fmt="2">0.60</output></div>
+      <p class="demo-note"><span class="lab demo">Demo</span> <span class="en">Eq. (10) only. The paper reports Cohen's κ=0.90 and 96.0% agreement but never gives P_o or P_e. The start values are our inference: if 96.0% were P_o, κ = 0.90 needs P_e = 0.60. Not a paper number.</span><span class="zh">只示範式 (10)。論文報了 Cohen's κ=0.90 和一致率 96.0%，但沒給 P_o、P_e。起始值是我們的推論：若 96.0% 就是 P_o，κ = 0.90 需要 P_e = 0.60。這不是論文數字。</span></p>
+    </div>
+    <div class="read">
+      <div class="bars" id="v-bars"></div>
+      <div class="flag">
+        <h3><span class="tag" data-tag="Mismatch">Mismatch</span> <span class="en">73% vs 33.70%</span><span class="zh">73% 對 33.70%</span></h3>
+        <p><span class="en">p.12: “selected answers achieved 73% correctness on CDDMBench disease classification versus 51% for randomly drawn answers from the same dual-answer pool” (N = 396).</span><span class="zh">p.12：評審選中的答案在 CDDMBench 病害分類「achieved 73% correctness」，隨機挑一個是 51%（N = 396）。</span></p>
+        <p><span class="en">Table 2's best disease accuracy, after the judge, is 33.70%. A random 10% sample cannot score 73% on the same scoring rule. The paper does not say how “correctness” was decided for the 396, or which configuration they came from. Either the rule differs and is unstated, or the two numbers conflict.</span><span class="zh">表 2 病害分類的最好成績（加了評審之後）是 33.70%。同一套評分規則下，隨機抽 10% 不可能到 73%。論文沒說這 396 題的「正確」怎麼判，也沒說來自哪一種設定。要嘛標準不同而沒寫，要嘛兩個數字互相矛盾。</span></p>
+        <p><span class="en">The judge's margin over an arbitrary pick is “2 pp” on p.11 (after Table 2) and 73 − 51 = 22 pp on p.12. The paper does not explain the difference.</span><span class="zh">評審選的比任意挑的高多少：p.11（接在表 2 之後）寫「2 pp」，p.12 是 73 − 51 = 22 pp。論文沒有解釋兩者為什麼差這麼多。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s10" data-nav="What holds">
+  <header class="claim"><span class="no">10 / 10</span>
+    <h2><span class="en">What holds: training-free, cheap, inspectable, and the AgMMU averages. Weak or unsupported: the judge's effect and the per-category stories</span><span class="zh">站得住的：免訓練、便宜、可檢視、AgMMU 平均分。證據弱或不支持的：評審的效果與分類別的說法</span></h2></header>
+  <p class="foot src-line"><span class="k">K5</span> <span class="tag" data-tag="Paper">Paper</span> <span>abstract p.1; p.4, 9–14; Tables 1, 2, 5</span> <span class="tag" data-tag="Our view">Our view</span> <span class="en">verdicts are ours</span><span class="zh">判斷是我們的</span></p>
+  <div class="plate">
+    <div class="main">
+      <table class="data verdict">
+        <thead><tr><th><span class="en">Claim in the paper</span><span class="zh">論文的主張</span></th><th><span class="en">Our check</span><span class="zh">我們的核對</span></th><th><span class="en">Verdict</span><span class="zh">判斷</span></th></tr></thead>
+        <tbody>
+          <tr><td><span class="en">No training; every step only prompts an existing model (p.4)</span><span class="zh">不訓練，每步只是提示現成模型（p.4）</span></td><td><span class="en">Matches the official code</span><span class="zh">與官方程式一致</span></td><td><b><span class="en">holds</span><span class="zh">成立</span></b></td></tr>
+          <tr><td><span class="en">The judge adds a consistent increment (p.9)</span><span class="zh">評審穩定加分（p.9）</span></td><td><span class="en">+0.30 to +4.48 pp, one number per setting; 5 of 8 steps |z| &lt; 1.96 (unpaired; paired McNemar in the online appendix, not checked)</span><span class="zh">+0.30 到 +4.48 pp，每個設定只報一個數；8 步中 5 步 |z| &lt; 1.96（未配對；配對的 McNemar 在線上附錄，我們沒看到）</span></td><td><b><span class="en">weak</span><span class="zh">證據弱</span></b></td></tr>
+          <tr><td><span class="en">Captions drive the gain (abstract)</span><span class="zh">增益主要來自描述（摘要）</span></td><td><span class="en">True for GPT-5-Nano; for Qwen-VL-Chat the examples do (p.10 says so too)</span><span class="zh">GPT-5-Nano 是；Qwen-VL-Chat 主要靠示範（p.10 自己也這樣寫）</span></td><td><b><span class="en">partly</span><span class="zh">部分成立</span></b></td></tr>
+          <tr><td><span class="en">Judge picks track correctness: 73% vs 51% (p.12)</span><span class="zh">評審選得對：73% 對 51%（p.12）</span></td><td><span class="en">Correctness undefined; clashes with Table 2 if scored the same way</span><span class="zh">正確的定義沒寫；若同標準就和表 2 衝突</span></td><td><b><span class="en">not supported</span><span class="zh">證據不支持</span></b></td></tr>
+          <tr><td><span class="en">AgMMU 77.84% / 64.54% (Table 5)</span><span class="zh">AgMMU 77.84%／64.54%（表 5）</span></td><td><span class="en">Final scores are whole counts of 767; z = 5.07, 3.23 recompute; the Qwen start 56.48 is not</span><span class="zh">最終分數是 767 題的整數題數；z = 5.07、3.23 重算相符；但 Qwen 的起點 56.48 不是</span></td><td><b><span class="en">holds</span><span class="zh">成立</span></b></td></tr>
+          <tr><td><span class="en">Per-category AgMMU stories (Species +19 pp, Management drop)</span><span class="zh">AgMMU 分類別的說法（物種 +19 pp、管理退步）</span></td><td><span class="en">Rest on six cells that fail Table 5's own rule</span><span class="zh">建立在 6 個不符合表 5 還原規則的格子上</span></td><td><b><span class="en">not supported</span><span class="zh">證據不支持</span></b></td></tr>
+          <tr><td><span class="en">Expert agreement, Cohen's κ = 0.90 (p.12)</span><span class="zh">專家一致性 Cohen's κ = 0.90（p.12）</span></td><td><span class="en">CI recomputes; only one benchmark, one sample</span><span class="zh">信賴區間重算相符；只有一個基準、一次抽樣</span></td><td><b><span class="en">holds, narrow</span><span class="zh">成立，範圍窄</span></b></td></tr>
+          <tr><td><span class="en">About $0.0014 per query, GPT series (Table 1)</span><span class="zh">GPT 系列每題約 $0.0014（表 1）</span></td><td><span class="en">Every cell recomputes</span><span class="zh">每格都能重算</span></td><td><b><span class="en">holds</span><span class="zh">成立</span></b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="read">
+      <h3 style="font-size:var(--fs-small);margin-top:0"><span class="en">Fixed between arXiv v1 and the journal version</span><span class="zh">從 arXiv v1 到期刊版修好的</span></h3>
+      <ul style="font-size:var(--fs-small);padding-left:1.2em;margin:0">
+        <li><span class="en">The judge no longer receives the reference answer (Fig. 2, Eq. 7, p.3, p.7–8); the code agrees. The judge rows of Table 2 did not change between versions, and the paper does not say whether they were re-run.</span><span class="zh">評審不再拿到標準答案（圖 2、式 7、p.3、p.7–8），和程式一致。不過兩版表 2 的評審列數字一樣，論文沒說有沒有重跑。</span></li>
+        <li><span class="en">The R² = 0.112 regression was removed from Fig. 3.</span><span class="zh">圖 3 拿掉了 R² = 0.112 的迴歸。</span></li>
+        <li><span class="en">The authors now say the 4.9 vs 3.6 score gap proves nothing by itself (p.9), added a position-swap test (8.5% flips, p.14; position and answer role are partly confounded) and Wilson intervals (p.12).</span><span class="zh">作者自己說 4.9 對 3.6 的分差本身不能當證據（p.9），也補了位置對調實驗（8.5% 翻轉，p.14；位置和答案角色部分綁在一起）和 Wilson 信賴區間（p.12）。</span></li>
+      </ul>
+      <h3 style="font-size:var(--fs-small)"><span class="en">The five things (K1–K5)</span><span class="zh">五件事（K1–K5）</span></h3>
+      <ol style="font-size:var(--fs-small);padding-left:1.4em;margin:0">
+        <li><span class="en">K1 Input: one photo + one question; classification is scored by keyword</span><span class="zh">K1 輸入：一張照片＋一句問題；分類題用關鍵字計分</span></li>
+        <li><span class="en">K2 Three prompted steps, VLM → VLM → LLM; nothing is trained</span><span class="zh">K2 三個靠提示的步驟：VLM → VLM → LLM，不訓練任何權重</span></li>
+        <li><span class="en">K3 GPT-5-Nano gains from captions, Qwen-VL-Chat from examples; the judge adds 0.3–4.5 pp; best disease accuracy 33.70%</span><span class="zh">K3 GPT-5-Nano 靠描述、Qwen-VL-Chat 靠示範；評審只加 0.3–4.5 pp；病害分類最好 33.70%</span></li>
+        <li><span class="en">K4 Table 5 has six cells that fail its own rule; one τ sentence likely survived the revision</span><span class="zh">K4 表 5 有 6 格不符合自己的規則；τ 那句很可能是改稿留下的</span></li>
+        <li><span class="en">K5 Holds: training-free, cheap, inspectable, AgMMU averages. Weak: the judge's effect</span><span class="zh">K5 站得住：免訓練、便宜、可檢視、AgMMU 平均。證據弱：評審的效果</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="refs" data-nav="References, credits, AI use">
+  <header class="claim"><span class="no">Ref</span>
+    <h2><span class="en">References, image credits, code map and how this site was made</span><span class="zh">參考文獻、圖片來源、程式對應與本站的製作方式</span></h2></header>
+  <p class="foot src-line"><span class="en">Code: MIT. Report content: CC BY 4.0, except images marked otherwise.</span><span class="zh">程式碼：MIT。報告內容：CC BY 4.0，另有標示的圖片除外。</span></p>
+  <div class="plate">
+    <div class="main" style="font-size:var(--fs-small)">
+      <h3 style="margin-top:0"><span class="en">References (APA 7)</span><span class="zh">參考文獻（APA 第 7 版）</span></h3>
+      <p>Zhang, W., Zhang, Q., Xu, M., You, M., Shen, H., He, Z., Jin, K., Wong, D. F., &amp; Fang, T. (2026). Agri-CPJ: A training-free explainable framework for agricultural pest diagnosis using Caption-Prompt-Judge and LLM-as-a-Judge. <i>Computers and Electronics in Agriculture, 254</i>, Article 112404. <a href="https://doi.org/10.1016/j.compag.2026.112404">https://doi.org/10.1016/j.compag.2026.112404</a></p>
+      <p>Zhang, W., et al. (2026). <i>Agri-CPJ</i> [Preprint, version 1]. arXiv. <a href="https://arxiv.org/abs/2604.23701v1">https://arxiv.org/abs/2604.23701v1</a></p>
+      <p>CPJ-Agricultural. (2025). <i>CPJ-Agricultural-Diagnosis</i> [Computer software, commit f9abd8f]. GitHub. <a href="https://github.com/CPJ-Agricultural/CPJ-Agricultural-Diagnosis">https://github.com/CPJ-Agricultural/CPJ-Agricultural-Diagnosis</a></p>
+      <p>Liu, X., Liu, Z., Hu, H., Chen, Z., Wang, K., Wang, K., &amp; Lian, S. (2024). A multimodal benchmark dataset and model for crop disease diagnosis. In <i>Computer Vision – ECCV 2024</i> (pp. 157–170). Springer.</p>
+      <p>Gauba, A., Pi, I., Man, Y., Pang, Z., Adve, V. S., &amp; Wang, Y.-X. (2025). <i>AgMMU: A comprehensive agricultural multimodal understanding and reasoning benchmark</i> [Preprint]. arXiv. <a href="https://arxiv.org/abs/2504.10568">https://arxiv.org/abs/2504.10568</a></p>
+      <p>Dongre, V., Gui, C., Garg, S., Nayyeri, H., Tur, G., Hakkani-Tür, D., &amp; Adve, V. S. (2025). <i>MIRAGE: A benchmark for multimodal information-seeking and reasoning in agricultural expert-guided conversations</i> [Preprint]. arXiv. <a href="https://arxiv.org/abs/2506.20100">https://arxiv.org/abs/2506.20100</a></p>
+      <h3><span class="en">Code map: paper → official code</span><span class="zh">程式對應：論文 → 官方程式</span></h3>
+      <table class="data">
+        <thead><tr><th><span class="en">Paper</span><span class="zh">論文</span></th><th><span class="en">File</span><span class="zh">檔案</span></th></tr></thead>
+        <tbody>
+          <tr><td>Eq. (1)</td><td class="mono">step1…/caption_generation.py</td></tr>
+          <tr><td>Eq. (2)–(3)</td><td class="mono">step1…/caption_judge_optimize.py</td></tr>
+          <tr><td>Eq. (4)–(6)</td><td class="mono">step2_vqa_generation/diagnosis_vqa.py</td></tr>
+          <tr><td>Eq. (7)–(9)</td><td class="mono">step3_answer_selection/diagnosis_judge.py</td></tr>
+          <tr><td><span class="en">Scoring, Eq. (10)</span><span class="zh">評分、式 (10)</span></td><td><span class="en">not in the repo</span><span class="zh">repo 裡沒有</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="read" style="font-size:var(--fs-small)">
+      <h3 style="margin-top:0"><span class="en">Image credits</span><span class="zh">圖片來源</span></h3>
+      <ul style="padding-left:1.2em">
+        <li><span class="en">Cover: wheat stem rust, Yue Jin, USDA ARS. Public domain, via Wikimedia Commons.</span><span class="zh">封面：小麥莖鏽病，Yue Jin，USDA ARS。公有領域，取自 Wikimedia Commons。</span></li>
+        <li><span class="en">Screens 03–05: <i>Puccinia recondita</i> on wheat, Rasbak. CC BY-SA 3.0, via Wikimedia Commons; cropped and annotated by us, so the modified image is also CC BY-SA 3.0.</span><span class="zh">第 03–05 屏：小麥葉鏽，Rasbak。CC BY-SA 3.0，取自 Wikimedia Commons；我們裁切並加了標註，修改後的圖同樣是 CC BY-SA 3.0。</span></li>
+        <li><span class="en">Screen 01: excerpt of Fig. 1, Zhang et al. (2026), © 2026 Elsevier B.V., shown for comment and review.</span><span class="zh">第 01 屏：Zhang 等（2026）圖 1 節錄，© 2026 Elsevier B.V.，用於評論與審閱。</span></li>
+      </ul>
+      <h3><span class="en">How this site was made</span><span class="zh">本站怎麼做的</span></h3>
+      <p><span class="en">We used AI coding assistants to transcribe tables, recompute numbers, map the official code and build the page. Each paper number on screen comes from a facts ledger keyed to journal pages; recomputed and demo values are labelled. The facts ledger, tables and arithmetic were checked against the PDF. The verdicts on screen 10 are ours. Fonts: Noto Sans TC and IBM Plex Mono (SIL OFL 1.1); equations: KaTeX 0.19.1 (MIT).</span><span class="zh">我們用 AI 程式助理轉錄表格、重算數字、對照官方程式、建置頁面。畫面上論文的數字都來自對應期刊頁碼的事實帳本，重算值和示範值另有標示。事實帳本、表格與算式都對過 PDF。第 10 屏的判斷是我們的。字型：Noto Sans TC、IBM Plex Mono（SIL OFL 1.1）；公式：KaTeX 0.19.1（MIT）。</span></p>
+      <p><span class="en">Site</span><span class="zh">網站</span>: <a class="mono" href="https://naritaroad.github.io/agri-CPJ-zhang26-report/">https://naritaroad.github.io/agri-CPJ-zhang26-report/</a><br><span class="en">Source</span><span class="zh">原始碼</span>: <a class="mono" href="https://github.com/naritaroad/agri-CPJ-zhang26-report">https://github.com/naritaroad/agri-CPJ-zhang26-report</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
